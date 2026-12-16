@@ -23,6 +23,7 @@ Save your work and reboot after the installer completes. Choose **i3** in Ly. Th
 | `./install.sh --dry-run` | Inspect the planned operations without making changes |
 | `./install.sh --yes` | Pass `--noconfirm` to pacman for unattended package prompts |
 | `./install.sh --doctor` | Read package, session, display and kernel diagnostics |
+| `./install.sh --gaming` | Install the desktop with Steam and 32-bit libraries on AMD Radeon systems |
 | `./install.sh` again | Refresh the installation and regenerate the selected theme |
 
 The installer runs a full Arch upgrade with `pacman -Syu --needed`. It enables Ly on tty2 for the next boot when needed, leaves enabled Ly instances alone and refuses competing login managers. It keeps your existing networking, shell and other desktop sessions. The standard Arch Ly PAM profile integrates GNOME Keyring.
@@ -50,6 +51,18 @@ Run `./install.sh --doctor` inside i3 to check Ly's PAM configuration, the login
 
 To roll back, log out to a console. Move the two i3 links aside, restore the matching timestamped backups to their original names and restore the previous Xorg snippets. For snippets created on a fresh install, move them outside the Xorg config directory. Reboot. If Ly was newly enabled and you want console login again, disable `ly@tty2.service` before rebooting and restore any previously enabled tty2 getty. Packages and seeded app preferences remain installed.
 If setup newly enabled Bluetooth, `sudo systemctl disable bluetooth.service` reverses the boot change. Move the generated i3 MIME list aside to fall back to shared defaults.
+
+## Screen sharing and games
+
+Use the native Xorg session for sharing. Firefox can share a visible window or the entire display directly. [Zoom documents Xorg window sharing](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060596). Zoom is a separate install. The [GTK desktop portal](https://wiki.archlinux.org/title/XDG_Desktop_Portal) handles file selection but lacks ScreenCast. Clients that require that interface need a different sharing path, such as their web app in Firefox.
+
+Open [the local sharing check](docs/share-check.html) from disk in Firefox with `firefox docs/share-check.html`. Select a source and watch the frame counter. Entire-screen capture includes notifications and anything you bring into view. A repeating preview is expected when the preview captures itself. The check never sends media or requests audio. Use **Stop sharing** to release the source.
+
+For a Radeon PC, run `./install.sh --gaming` instead of the normal install command. Preview with `./install.sh --gaming --dry-run`. This adds [Steam](https://archlinux.org/packages/multilib/x86_64/steam/), 32-bit Mesa, RADV and PulseAudio client libraries, and Vulkan tools. If multilib is missing, the installer backs up `/etc/pacman.conf` and appends the system-wide Arch multilib repository using the existing mirror list. The change persists across normal installs. Leave multilib enabled while using those packages so they receive updates.
+
+Steam manages [Proton](https://github.com/ValveSoftware/Proton). Start with the game's default settings. Use **Mod+Shift+F** to float a windowed game that expects a fixed size. **Mod+F** toggles i3 fullscreen. Setup adds no launch overrides or background gaming services. The idle lock remains active unless the application inhibits it.
+
+From the running desktop, `./install.sh --doctor --gaming` checks the optional packages, looks for a 64-bit RADV device and checks the audio services and default devices. This cannot certify individual games, anti-cheat support, meeting audio or driver stability.
 
 ## Keys
 
@@ -124,8 +137,11 @@ Run as an ordinary user on Arch with the desktop packages, make and ShellCheck i
 ```sh
 make check packages
 make smoke
+make compatibility
 ```
 
 The first command checks scripts, native config parsing, all palette/size combinations, text contrast, shortcuts, simulated RandR output, mocked installer transactions and package availability in local sync databases. The smoke test additionally needs xorg-server-xvfb and xdotool. It opens an isolated X11 session and checks emergency keys, launching, theme changes and i3 restart. It skips real session startup, locking and hardware control.
+
+`make compatibility` includes the smoke test and needs a C compiler, libx11 and sdl3. It checks software-rendered SDL windows in tiled, floating, fullscreen and borderless states. It verifies focus after workspace switches and compares changing pixels captured from the window and the desktop. It never starts Steam or Proton.
 
 No hardware measurements are implied by these tests. Ly boot, PAM authentication, suspend/resume, physical monitor sync, GPU artifacts and VRAM use under inference require a real installation.

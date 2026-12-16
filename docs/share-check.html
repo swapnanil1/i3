@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>Screen sharing check · i3-next</title>
+<style>
+  body { color: #eceff4; background: #242933; font: 1rem/1.5 Inter, sans-serif; max-width: 54rem; margin: 3rem auto; padding: 0 1rem }
+  h1 { font-size: 1.6rem; margin: 0 }
+  p { color: #d8dee9 }
+  button { font: inherit; font-weight: 600; background: #88c0d0; color: #242933; padding: .5rem 1rem; border: none; border-radius: .4rem; cursor: pointer }
+  button:disabled { background: #4c566a; color: #d8dee9; cursor: default }
+  video { display: block; width: 100%; max-height: 55vh; background: #2e3440 }
+</style>
+<h1>Screen sharing check</h1>
+<p>Choose a visible window or the entire screen. This preview stays on your computer. It never requests audio, records or uploads.</p>
+<button id="start">Choose source</button>
+<button id="stop" disabled>Stop sharing</button>
+<p role="status">Waiting for a source</p>
+<video muted autoplay playsinline></video>
+<script>
+  const start = document.querySelector('#start')
+  const stop = document.querySelector('#stop')
+  const video = document.querySelector('video')
+  const statusLine = document.querySelector('[role=status]')
+
+  function finish(message) {
+    video.srcObject?.getTracks().forEach(track => track.stop())
+    video.srcObject = null
+    statusLine.textContent = message
+    stop.disabled = true
+    start.disabled = false
+  }
+
+  stop.onclick = () => finish('Sharing stopped')
+  window.addEventListener('pagehide', stop.onclick)
+  start.onclick = async () => {
+    start.disabled = true
+    try {
+      video.srcObject = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+      const [track] = video.srcObject.getVideoTracks()
+      track.onended = stop.onclick
+      stop.disabled = false
+      await video.play()
+      let count = 0
+      function frame() {
+        if (track.readyState !== 'live') return
+        count++
+        if (count === 1 || count % 15 === 0) {
+          statusLine.textContent = 'Live · ' + video.videoWidth + ' × ' + video.videoHeight + ' · Frame ' + count
+        }
+        video.requestVideoFrameCallback(frame)
+      }
+      video.requestVideoFrameCallback(frame)
+    } catch (error) {
+      finish('Capture ended or unavailable (' + error.name + ')')
+    }
+  }
+</script>
+</html>

@@ -13,6 +13,10 @@ sed -e "s|^etc=/etc|etc=$root/etc|" -e "s|^hardware /sys /proc/cpuinfo|hardware 
 cd "$root/repo"
 sed -i "s|/etc/X11|$root/etc/X11|g" scripts/doctor
 touch "$root/etc/arch-release"
+mkdir -p "$root/etc/pacman.d"
+echo 'Server = https://example.invalid/$repo/os/$arch' > "$root/etc/pacman.d/mirrorlist"
+printf '[options]\nArchitecture = auto\n[core]\nInclude = %s\n#[multilib]\n' "$root/etc/pacman.d/mirrorlist" > "$root/etc/pacman.conf"
+cp "$root/etc/pacman.conf" "$root/original"
 echo 0x030000 > "$root/sys/bus/pci/devices/gpu/class"
 echo 0x1002 > "$root/sys/bus/pci/devices/gpu/vendor"
 echo AuthenticAMD > "$root/cpu"
@@ -67,15 +71,31 @@ bash install.sh --yes > "$root/result"
 grep -q xf86-video-amdgpu "$HOME/installed"
 grep -q amd-ucode "$HOME/installed"
 grep -qw seahorse "$HOME/installed"
+if grep -Eq 'steam|lib32-' "$HOME/installed"; then exit 1; fi
+cmp "$root/original" "$root/etc/pacman.conf"
 cmp seeds/i3-mimeapps.list "$HOME/.config/i3-mimeapps.list"
 if grep -Eq 'blueman|bluez|network-manager-applet|nm-connection-editor' "$HOME/installed"; then exit 1; fi
 [[ ! -e $HOME/bluetooth ]]
 cmp xorg/20-amdgpu.conf "$root/etc/X11/xorg.conf.d/20-amdgpu.conf"
 grep -q 'VariableRefresh.*true' "$root"/etc/X11/xorg.conf.d/20-amdgpu.conf.bak-*
 grep -qx old "$HOME"/.config/i3.bak-*/config
+bash install.sh --gaming --dry-run > "$root/preview"
+grep -qw lib32-vulkan-radeon "$root/preview"
+cmp "$root/original" "$root/etc/pacman.conf"
+bash install.sh --gaming > "$root/result"
+for package in steam mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon lib32-libpulse vulkan-tools; do
+    [[ " $(cat "$HOME/installed") " == *" $package "* ]]
+done
+pacman-conf --config "$root/etc/pacman.conf" --repo-list | grep -qx multilib
+bash install.sh --gaming > "$root/result"
+cmp "$root/original" "$root"/etc/pacman.conf.bak-*
+[[ $(grep -cx '\[multilib\]' "$root/etc/pacman.conf") == 1 ]]
+echo 'Optional Steam packages, multilib backup and repeat install passed'
 echo 'custom preference' > "$HOME/.config/htop/htoprc"
 echo 0x8086 > "$root/sys/bus/pci/devices/gpu/vendor"
 echo GenuineIntel > "$root/cpu"
+if bash install.sh --gaming > "$root/result" 2>&1; then exit 1; fi
+grep -q 'No AMD display controller' "$root/result"
 mkdir -p "$root/sys/class/bluetooth/hci0"
 touch "$HOME/nm"
 bash install.sh > "$root/result"

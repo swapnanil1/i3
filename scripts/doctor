@@ -58,6 +58,22 @@ if ! $setup && [[ -n ${DISPLAY:-} && ${XDG_SESSION_TYPE:-x11} == x11 ]] && xrand
     done
     for process in i3 i3bar i3status dunst xsettingsd xss-lock; do check "$process" pgrep -xu "$UID" "$process"; done
     check 'audio server' wpctl status
+    check 'PulseAudio compatibility for calls and games' timeout 5 pactl info
+    for node in SINK SOURCE; do
+        if ! timeout 5 wpctl inspect "@DEFAULT_AUDIO_${node}@" >/dev/null 2>&1; then
+            echo "WARN   No default audio $node detected. Check pavucontrol."
+        fi
+    done
+    echo 'For screen sharing use native X11 capture. The GTK portal lacks ScreenCast.'
+    if [[ " $* " == *" lib32-vulkan-radeon "* ]] && command -v vulkaninfo >/dev/null; then
+        if summary=$(timeout 15 vulkaninfo --summary 2>&1) && grep -Eiq 'driverName[[:space:]]*=[[:space:]]*radv' <<< "$summary"; then
+            echo 'ok     Radeon Vulkan (64-bit RADV)'
+            grep -E 'deviceName|driverName' <<< "$summary"
+        else
+            echo 'FAIL   Could not detect RADV. Check vulkaninfo --summary.'
+            failed=1
+        fi
+    fi
     if pgrep -ux "$UID" 'picom|compton|xcompmgr'; then echo 'WARN   unexpected compositor process'; fi
 else
     echo 'Run --doctor from the installed i3 session for live checks.'

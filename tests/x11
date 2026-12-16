@@ -33,8 +33,25 @@ retry() {
     exit 1
 }
 retry i3-msg -t get_workspaces
+if [[ ${I3_TEST_SDL:-} == 1 ]]; then
+    cc -std=c11 -Wall -Wextra tests/display.c -o "$HOME/display-test" -lSDL3 -lX11
+    SDL_VIDEO_DRIVER=x11 "$HOME/display-test"
+    xterm -name fullscreen-test -T FullscreenTest -e sleep 25 &
+    client=$!
+    retry xdotool search --onlyvisible --name '^FullscreenTest$'
+    window=$(xdotool search --onlyvisible --name '^FullscreenTest$')
+    fullscreen() { xprop -id "$window" _NET_WM_STATE | grep -q _NET_WM_STATE_FULLSCREEN; }
+    i3-msg -q '[instance="^fullscreen-test$"] fullscreen enable'
+    retry fullscreen
+fi
 xdotool key ctrl+shift+Escape
 retry xdotool search --onlyvisible --name '^Processes$'
+if [[ ${I3_TEST_SDL:-} == 1 ]]; then
+    if fullscreen; then echo 'Recovery shortcut left the client fullscreen' >&2; exit 1; fi
+    kill "$client"
+    wait "$client" || :
+    echo 'Fullscreen recovery shortcut passed'
+fi
 xdotool key super+ctrl+Return
 retry xdotool search --onlyvisible --classname '^xterm$'
 xdotool key super+space

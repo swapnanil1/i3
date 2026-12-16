@@ -11,12 +11,14 @@ etc=/etc
 dry=false
 yes=false
 doctor=false
+gaming=false
 for arg; do
     case $arg in
         --dry-run) dry=true ;;
         --yes) yes=true ;;
         --doctor) doctor=true ;;
-        *) echo 'Usage: ./install.sh [--dry-run] [--yes] [--doctor]' >&2; exit 2 ;;
+        --gaming) gaming=true ;;
+        *) echo 'Usage: ./install.sh [--dry-run] [--yes] [--doctor] [--gaming]' >&2; exit 2 ;;
     esac
 done
 die() { echo "i3-next: $*" >&2; exit 1; }
@@ -61,6 +63,13 @@ hardware() {
     elif grep -q GenuineIntel "$cpu"; then packages+=(intel-ucode); fi
 }
 hardware /sys /proc/cpuinfo
+game_libs=(lib32-mesa lib32-vulkan-radeon lib32-libpulse)
+if $gaming; then
+    $amd || die '--gaming targets AMD Radeon graphics. No AMD display controller detected.'
+    packages+=(steam "${game_libs[@]}" vulkan-tools)
+elif $doctor && $amd && pacman -Qq steam >/dev/null 2>&1; then
+    packages+=("${game_libs[@]}")
+fi
 if $doctor; then
     exec scripts/doctor "${packages[@]}"
 fi
@@ -116,6 +125,17 @@ if $amd; then
             die "Conflicting Xorg options in $f. Preserving this file."
         fi
     done
+fi
+if $gaming; then
+    conf=$etc/pacman.conf
+    repos=$(pacman-conf --config "$conf" --repo-list) || die "Cannot read $conf."
+    if ! grep -qx multilib <<< "$repos"; then
+        mirrors=$etc/pacman.d/mirrorlist
+        [[ -s $conf && ! -L $conf && -r $mirrors ]] ||
+            die 'Enable multilib manually for this custom pacman configuration.'
+        echo "Enabling Arch multilib for Steam. Backup at $conf.bak-$stamp"
+        run sudo sed -i".bak-$stamp" -e "\$a\\[multilib]\nInclude = $mirrors" "$conf"
+    fi
 fi
 args=(-Syu --needed)
 if $yes; then args+=(--noconfirm); fi
