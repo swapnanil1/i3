@@ -140,6 +140,8 @@ fi
 args=(-Syu --needed)
 if $yes; then args+=(--noconfirm); fi
 run sudo pacman "${args[@]}" "${packages[@]}"
+if $dry; then scripts/lock-policy --dry-run
+else scripts/lock-policy --install; fi
 run scripts/theme --prepare
 
 # Keep existing configs and symlinks intact in timestamped backups.

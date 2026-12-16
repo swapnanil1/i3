@@ -3,7 +3,7 @@ set -eu
 live=$HOME/.local/state/i3-next/current
 lock() {
     color=$(cat "$live/root" || echo '#242933')
-    exec i3lock --nofork --show-failed-attempts --color "${color#\#}"
+    exec i3lock --nofork --ignore-empty-password --color "${color#\#}"
 }
 menu() { rofi -config "$live/rofi.rasi" -dmenu -no-custom -p "$1"; }
 case ${1:-} in

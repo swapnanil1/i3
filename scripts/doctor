@@ -17,6 +17,7 @@ check 'generated theme' test -s "$HOME/.local/state/i3-next/current/appearance.c
 check 'Rofi theme' rofi -rasi-validate "$HOME/.local/state/i3-next/current/rofi.rasi"
 check 'i3 default applications' test -f "$HOME/.config/i3-mimeapps.list"
 check 'Seahorse' command -v seahorse
+scripts/lock-policy --check || failed=1
 if [[ -f /usr/lib/security/pam_gnome_keyring.so ]] &&
     grep -Eq '^[[:space:]]*-?auth[[:space:]]+[^#]*pam_gnome_keyring\.so' /etc/pam.d/ly &&
     grep -Eq '^[[:space:]]*-?session[[:space:]]+[^#]*pam_gnome_keyring\.so[^#]*auto_start' /etc/pam.d/ly; then

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Keep retries local to i3lock and the desktop account running this installer.
+set -euo pipefail
+etc=/etc
+target=$etc/pam.d/i3lock
+account=$(id -un)
+case ${1:-} in
+    --check|--dry-run|--install) ;;
+    *) echo 'Usage: scripts/lock-policy --check | --dry-run | --install' >&2; exit 2 ;;
+esac
+stop() { echo "i3lock: $* No PAM files changed." >&2; exit 1; }
+[[ $account =~ ^[a-zA-Z_][a-zA-Z0-9_.-]*$ && $EUID != 0 ]] ||
+    stop 'Run as the local desktop user.'
+
+policy() {
+    cat <<PAM
+#%PAM-1.0
+# i3-next: only $account uses local password verification without a retry limit.
+# For other users, skip the next rule and follow Arch's normal policy.
+auth [success=ignore default=1] pam_succeed_if.so quiet user = $account
+auth [success=done default=die] pam_unix.so
+auth include system-auth
+PAM
+}
+if [[ -f $target && ! -L $target ]] && policy | cmp -s - "$target"; then
+    echo "i3lock: unlimited password retries configured for $account."
+    exit 0
+fi
+if [[ $1 == --check ]]; then
+    echo "i3lock: unlimited retries for $account could not be confirmed." >&2
+    exit 1
+fi
+if [[ $1 == --dry-run && ! -e $target && ! -L $target ]]; then
+    echo "Would check the packaged i3lock policy and configure retries for $account."
+    exit 0
+fi
+
+# Never silently replace custom authentication (for example, a second factor).
+rules() { awk '!/^[[:space:]]*#/ && NF { $1=$1; print }' "$1"; }
+[[ -f $target && ! -L $target && $(rules "$target") == 'auth include system-auth' ]] ||
+    stop "Missing or customized $target."
+stock=$(cat <<'PAM'
+auth required pam_faillock.so preauth
+-auth [success=2 default=ignore] pam_systemd_home.so
+auth [success=1 default=bad] pam_unix.so try_first_pass nullok
+auth [default=die] pam_faillock.so authfail
+auth optional pam_permit.so
+auth required pam_env.so
+auth required pam_faillock.so authsucc
+PAM
+)
+current=$(rules "$etc/pam.d/system-auth" | awk '$1 ~ /^-?auth$/ || $1 == "@include"')
+[[ $current == "$stock" ]] || stop 'Unrecognized system-auth rules.'
+getent -s files passwd "$account" >/dev/null || stop 'This requires a local account.'
+status=$(LC_ALL=C passwd -S) || stop 'Cannot check local password status.'
+[[ $status == "$account P "* ]] || stop 'A usable nonempty local password is required.'
+if [[ $1 == --dry-run ]]; then
+    echo "Would back up $target and allow unlimited password retries for $account."
+    exit 0
+fi
+
+# Write the full policy before switching the live file.
+draft=$(mktemp)
+trap 'rm -f -- "$draft"' EXIT
+policy > "$draft"
+backup=$target.bak-$(date +%Y%m%d-%H%M%S)-$$
+sudo cp -a "$target" "$backup"
+sudo install -m644 "$draft" "$target.new-$$"
+sudo mv -T "$target.new-$$" "$target"
+echo "i3lock: configured unlimited retries for $account. Backup at $backup"

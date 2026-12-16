@@ -8,10 +8,22 @@ unset XDG_CONFIG_HOME DISPLAY WAYLAND_DISPLAY
 export XDG_DATA_HOME=$HOME/.local/share
 export XDG_RUNTIME_DIR=$root
 mkdir -p "$root"/{bin,repo,etc/X11/xorg.conf.d,etc/ly,sys/bus/pci/devices/gpu} "$HOME/.config/i3"
-cp -r i3 i3status scripts packages seeds xorg themes xterm rofi xsettingsd dunst "$root/repo"
+cp -R i3 i3status scripts packages seeds xorg themes xterm rofi xsettingsd dunst "$root/repo"
 sed -e "s|^etc=/etc|etc=$root/etc|" -e "s|^hardware /sys /proc/cpuinfo|hardware $root/sys $root/cpu|" install.sh > "$root/repo/install.sh"
 cd "$root/repo"
 sed -i "s|/etc/X11|$root/etc/X11|g" scripts/doctor
+sed -i "s|^etc=/etc|etc=$root/etc|" scripts/lock-policy
+mkdir -p "$root/etc/pam.d"
+cat > "$root/etc/pam.d/system-auth" <<'PAM'
+auth required pam_faillock.so preauth
+-auth [success=2 default=ignore] pam_systemd_home.so
+auth [success=1 default=bad] pam_unix.so try_first_pass nullok
+auth [default=die] pam_faillock.so authfail
+auth optional pam_permit.so
+auth required pam_env.so
+auth required pam_faillock.so authsucc
+PAM
+cp "$root/etc/pam.d/system-auth" "$root/original-auth"
 touch "$root/etc/arch-release"
 mkdir -p "$root/etc/pacman.d"
 echo 'Server = https://example.invalid/$repo/os/$arch' > "$root/etc/pacman.d/mirrorlist"
@@ -27,14 +39,17 @@ cat > "$root/bin/mock" <<'MOCK'
 set -eu
 case ${0##*/} in
     sudo) case $1 in
-        cp|sed|install) [[ ${!#} == "$HOME"/../etc/* || ${!#} == "$(dirname "$HOME")"/etc/* ]] || exit 1 ;;
+        cp|sed|install|mv) [[ ${!#} == "$HOME"/../etc/* || ${!#} == "$(dirname "$HOME")"/etc/* ]] || exit 1 ;;
         pacman|systemctl) : ;;
         *) exit 1 ;;
     esac; exec "$@" ;;
+    passwd) [[ $* == -S ]]; echo "$(id -un) ${PASSWORD_STATUS:-P} 01/01/2026 0 99999 7 -1" ;;
     pacman)
         if [[ $2 == networkmanager ]]; then [[ -f $HOME/nm ]]; exit; fi
         if [[ $1 == -Q ]]; then exit 0; fi
         if [[ $1 == -Qq ]]; then [[ $2 != ly || -f $HOME/installed ]]; exit; fi
+        policy=$(dirname "$HOME")/etc/pam.d/i3lock
+        if [[ ! -e $policy ]]; then echo 'auth include system-auth' > "$policy"; fi
         echo "$*" > "$HOME/installed" ;;
     systemctl)
         case $1 in
@@ -51,7 +66,7 @@ case ${0##*/} in
 esac
 MOCK
 chmod +x "$root/bin/mock"
-for tool in sudo pacman systemctl fc-match lspci journalctl xdg-user-dirs-update seahorse; do
+for tool in sudo passwd pacman systemctl fc-match lspci journalctl xdg-user-dirs-update seahorse; do
     ln -s mock "$root/bin/$tool"
 done
 cat > "$root/etc/X11/xorg.conf.d/20-amdgpu.conf" <<'OLD'
@@ -65,9 +80,27 @@ Section "OutputClass"
 	Option "VariableRefresh" "true"
 EndSection
 OLD
+# A Plasma or Sway machine may already have a login manager.
+mkdir -p "$root/etc/systemd/system"
+for dm in sddm.service plasmalogin.service; do
+    ln -s "/usr/lib/systemd/system/$dm" "$root/etc/systemd/system/display-manager.service"
+    if bash install.sh --yes > "$root/result" 2>&1; then exit 1; fi
+    grep -Fq "$dm is configured" "$root/result"
+    [[ ! -e $HOME/installed && ! -e $HOME/enabled && ! -L $HOME/.config/i3 ]]
+    unlink "$root/etc/systemd/system/display-manager.service"
+done
+echo 'Existing login manager protection passed'
 bash install.sh --dry-run > "$root/preview"
+policy=$root/etc/pam.d/i3lock
+[[ ! -e $policy ]]
 [[ ! -e $HOME/installed && ! -e $HOME/.local && ! -L $HOME/.config/i3 ]]
 bash install.sh --yes > "$root/result"
+scripts/lock-policy --check
+grep -Fxq "auth [success=ignore default=1] pam_succeed_if.so quiet user = $(id -un)" "$policy"
+grep -Fxq 'auth [success=done default=die] pam_unix.so' "$policy"
+grep -Fxq 'auth include system-auth' "$policy"
+grep -Fxq 'auth include system-auth' "$policy".bak-*
+cmp "$root/original-auth" "$root/etc/pam.d/system-auth"
 grep -q xf86-video-amdgpu "$HOME/installed"
 grep -q amd-ucode "$HOME/installed"
 grep -qw seahorse "$HOME/installed"
@@ -86,7 +119,8 @@ bash install.sh --gaming > "$root/result"
 for package in steam mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon lib32-libpulse vulkan-tools; do
     [[ " $(cat "$HOME/installed") " == *" $package "* ]]
 done
-pacman-conf --config "$root/etc/pacman.conf" --repo-list | grep -qx multilib
+repos=$(pacman-conf --config "$root/etc/pacman.conf" --repo-list)
+grep -qx multilib <<< "$repos"
 bash install.sh --gaming > "$root/result"
 cmp "$root/original" "$root"/etc/pacman.conf.bak-*
 [[ $(grep -cx '\[multilib\]' "$root/etc/pacman.conf") == 1 ]]
@@ -118,4 +152,14 @@ if grep -q 'xf86-video-amdgpu\|amd-ucode' "$HOME/installed"; then exit 1; fi
 echo custom > "$root/etc/X11/xorg.conf.d/40-libinput.conf"
 if bash install.sh > "$root/result" 2>&1; then exit 1; fi
 grep -q 'Preserving custom' "$root/result"
+[[ $(find "$root/etc/pam.d" -name 'i3lock.bak-*' | wc -l) == 1 ]]
+echo 'auth required pam_custom.so' > "$policy"
+if scripts/lock-policy --install > "$root/result" 2>&1; then exit 1; fi
+grep -Fxq 'auth required pam_custom.so' "$policy"
+cp "$policy".bak-* "$policy"
+if PASSWORD_STATUS=L scripts/lock-policy --install > "$root/result" 2>&1; then exit 1; fi
+echo 'auth required pam_custom.so' >> "$root/etc/pam.d/system-auth"
+if scripts/lock-policy --install > "$root/result" 2>&1; then exit 1; fi
+cmp "$policy".bak-* "$policy"
+echo 'i3lock retry policy, backups and custom authentication preservation passed'
 echo 'Installer dry run, AMD migration, CPU/GPU detection, repeat install and conflict checks passed'

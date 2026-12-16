@@ -40,7 +40,11 @@ if [[ ${I3_TEST_SDL:-} == 1 ]]; then
     client=$!
     retry xdotool search --onlyvisible --name '^FullscreenTest$'
     window=$(xdotool search --onlyvisible --name '^FullscreenTest$')
-    fullscreen() { xprop -id "$window" _NET_WM_STATE | grep -q _NET_WM_STATE_FULLSCREEN; }
+    fullscreen() {
+        local state
+        state=$(xprop -id "$window" _NET_WM_STATE) || return 1
+        [[ $state == *_NET_WM_STATE_FULLSCREEN* ]]
+    }
     i3-msg -q '[instance="^fullscreen-test$"] fullscreen enable'
     retry fullscreen
 fi
@@ -65,7 +69,8 @@ retry grep -qx 'gruvbox standard' "$live/choice"
 for file in themes/palettes/*; do
     scripts/theme "${file##*/}"
     read -r bg _ < "$file"
-    i3-msg -t get_bar_config bar-0 | grep -q "$bg"
+    bar=$(i3-msg -t get_bar_config bar-0)
+    [[ $bar == *"$bg"* ]]
 done
 i3-msg restart >/dev/null
 sleep .5

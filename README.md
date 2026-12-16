@@ -35,6 +35,7 @@ The installer runs a full Arch upgrade with `pacman -Syu --needed`. It enables L
 - Xorg snippets in `/etc/X11/xorg.conf.d` affect **all Xorg sessions**. Exact copies of the old project's AMD and mouse files are backed up and migrated. Unknown conflicting files require review. No Sway files are changed.
 - Initial application settings for Thunar, Zathura and htop are copied only when missing. On first login Mousepad gets line numbers and a monospace font if it has no existing dconf preferences. These application preferences are shared across sessions. GTK appearance comes from i3's own XSettings process.
 - A newly installed Ly gets a quiet clock and accent border. The original config is backed up. Existing Ly settings are preserved.
+- Setup backs up the stock `/etc/pam.d/i3lock` and configures unlimited unlock retries for the installing user. See [Screen unlock](#screen-unlock).
 
 ### Desktop integrations
 
@@ -51,6 +52,16 @@ Run `./install.sh --doctor` inside i3 to check Ly's PAM configuration, the login
 
 To roll back, log out to a console. Move the two i3 links aside, restore the matching timestamped backups to their original names and restore the previous Xorg snippets. For snippets created on a fresh install, move them outside the Xorg config directory. Reboot. If Ly was newly enabled and you want console login again, disable `ly@tty2.service` before rebooting and restore any previously enabled tty2 getty. Packages and seeded app preferences remain installed.
 If setup newly enabled Bluetooth, `sudo systemctl disable bluetooth.service` reverses the boot change. Move the generated i3 MIME list aside to fall back to shared defaults.
+
+## Screen unlock
+
+Press **Mod+Shift+X** to lock. Type your local password and press Enter to unlock. Empty submissions are ignored. A wrong password keeps the screen locked and can take a couple of seconds to reject. You can retry as many times as needed. Press **Escape** to clear a partially typed password.
+
+This applies to every i3lock invocation for the installing user, including idle and suspend locks. It checks a nonempty local password using `pam_unix` without consulting or updating `pam_faillock`. Anyone at the keyboard gets unlimited attempts, so use a strong password. Other users continue through `system-auth`. Ly, sudo and console logins retain their own lockout rules.
+
+The normal installer includes this change. To apply just the unlock policy to an existing installation, run `scripts/lock-policy --install` from the updated checkout as your desktop user. Verify with `scripts/lock-policy --check`. The change takes effect the next time you lock.
+
+Setup requires a local account with a usable password and recognizes the stock Arch PAM rules. It stops on custom rules so you can keep your existing authentication requirements. If you later add a second factor or change login providers, revisit this password-only policy. To undo it, restore the original `/etc/pam.d/i3lock.bak-…` file printed by setup to `/etc/pam.d/i3lock` before locking again.
 
 ## Screen sharing and games
 
