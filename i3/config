@@ -1,0 +1,103 @@
+# i3 config file (v4)
+# Left Alt acts as Mod. Right Super still works.
+set $mod Mod4
+set $tools ~/.config/i3-next/scripts
+set $menu rofi -config ~/.local/state/i3-next/current/rofi.rasi
+include ~/.local/state/i3-next/current/appearance.conf
+
+default_border pixel 2
+default_floating_border pixel 2
+floating_modifier $mod
+focus_on_window_activation urgent
+for_window [instance="^i3-monitor$"] floating enable, resize set 980 600, move position center
+# Login only. Restarting i3 must not reconfigure the monitor.
+exec --no-startup-id ~/.config/i3-next/scripts/session-start
+
+# Launchers. Explicit workspace changes only, no app assignment rules.
+bindsym $mod+space exec --no-startup-id $menu -show drun
+bindsym $mod+Tab exec --no-startup-id $menu -show window
+bindsym $mod+b workspace number 1, exec --no-startup-id firefox
+bindsym $mod+Return workspace number 2, exec --no-startup-id xterm
+bindsym $mod+e workspace number 2, exec --no-startup-id thunar
+
+# Recovery shortcuts leave fullscreen on this workspace first.
+bindsym $mod+Ctrl+Return fullscreen disable, exec --no-startup-id xterm
+bindsym $mod+Shift+Escape fullscreen disable, exec --no-startup-id xterm -name i3-monitor -T Processes -e htop
+bindsym Ctrl+Shift+Escape fullscreen disable, exec --no-startup-id xterm -name i3-monitor -T Processes -e htop
+bindsym $mod+Shift+q kill
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r restart
+bindsym $mod+Shift+x exec --no-startup-id $tools/power lock
+bindsym $mod+Shift+e exec --no-startup-id $tools/power
+bindsym $mod+Shift+t exec --no-startup-id $tools/theme
+
+# Navigation
+bindsym $mod+w focus up
+bindsym $mod+a focus left
+bindsym $mod+s focus down
+bindsym $mod+d focus right
+bindsym $mod+Shift+w move up
+bindsym $mod+Shift+a move left
+bindsym $mod+Shift+s move down
+bindsym $mod+Shift+d move right
+bindsym $mod+j focus left
+bindsym $mod+k focus down
+bindsym $mod+l focus up
+bindsym $mod+semicolon focus right
+bindsym $mod+Shift+j move left
+bindsym $mod+Shift+k move down
+bindsym $mod+Shift+l move up
+bindsym $mod+Shift+semicolon move right
+bindsym $mod+u [urgent=latest] focus
+bindsym $mod+f fullscreen toggle
+bindsym $mod+Shift+f floating toggle
+bindsym $mod+z layout toggle split
+bindsym $mod+x layout tabbed
+bindsym $mod+Ctrl+Left resize shrink width 10 px or 10 ppt
+bindsym $mod+Ctrl+Right resize grow width 10 px or 10 ppt
+bindsym $mod+Ctrl+Up resize shrink height 10 px or 10 ppt
+bindsym $mod+Ctrl+Down resize grow height 10 px or 10 ppt
+
+# Workspaces
+bindsym $mod+Escape workspace back_and_forth
+bindsym $mod+1 workspace number 1
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+Shift+9 move container to workspace number 9
+bindsym $mod+0 workspace number 10
+bindsym $mod+Shift+0 move container to workspace number 10
+
+# Screenshots and audio
+bindsym --release $mod+c exec --no-startup-id xfce4-screenshooter -r
+bindsym --release Print exec --no-startup-id xfce4-screenshooter -r
+bindsym --release $mod+Ctrl+c exec --no-startup-id xfce4-screenshooter -w
+bindsym --release Shift+Print exec --no-startup-id xfce4-screenshooter -f
+set $louder wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+set $quieter wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+set $mute wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym $mod+Ctrl+w exec --no-startup-id $louder
+bindsym $mod+Ctrl+s exec --no-startup-id $quieter
+bindsym $mod+Ctrl+x exec --no-startup-id $mute
+bindsym XF86AudioRaiseVolume exec --no-startup-id $louder
+bindsym XF86AudioLowerVolume exec --no-startup-id $quieter
+bindsym XF86AudioMute exec --no-startup-id $mute
+bindsym XF86AudioMicMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym XF86AudioPlay exec --no-startup-id playerctl play-pause
+bindsym XF86AudioPause exec --no-startup-id playerctl pause
+bindsym XF86AudioNext exec --no-startup-id playerctl next
+bindsym XF86AudioPrev exec --no-startup-id playerctl previous
+bindsym XF86AudioStop exec --no-startup-id playerctl stop

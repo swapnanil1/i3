@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Build a complete generation, then switch a single symlink. No theme daemon.
+set -euo pipefail
+base=$(dirname "$(dirname "$(realpath "$0")")")
+state=$HOME/.local/state/i3-next
+live=$state/current
+names=(nord gruvbox catppuccin tokyonight everforest solarized)
+labels=('Nord' 'Gruvbox' 'Catppuccin Mocha' 'Tokyo Night' 'Everforest' 'Solarized Light')
+reload=true
+if [[ ${1:-} == --prepare ]]; then reload=false; shift; fi
+name=nord
+size=standard
+if [[ -r $live/choice ]]; then read -r name size < "$live/choice"; fi
+if (( $# )); then
+    name=$1
+    size=${2:-$size}
+elif $reload; then
+    index=$(printf '%s\n' "${labels[@]}" | rofi -config "$live/rofi.rasi" -dmenu -no-custom -format i -p Palette) || exit 0
+    [[ $index =~ ^[0-5]$ ]] || exit 1
+    name=${names[index]}
+fi
+[[ " ${names[*]} " == *" $name "* && $name =~ ^[a-z]+$ ]] || { echo "Invalid palette" >&2; exit 2; }
+case $size in
+    standard) UI=11 TERM_PT=13 PAD=10 HEIGHT=38 MENU_PT=12 WIDTH=580 ;;
+    large) UI=14 TERM_PT=16 PAD=13 HEIGHT=46 MENU_PT=15 WIDTH=700 ;;
+    *) echo "Size must be standard or large" >&2; exit 2 ;;
+esac
+export UI TERM_PT PAD HEIGHT MENU_PT WIDTH OFFSET=$((HEIGHT+12))
+export ICONS=Papirus-Dark GTK_STYLE=adw-gtk3-dark
+if [[ $name == solarized ]]; then ICONS=Papirus-Light; GTK_STYLE=adw-gtk3; fi
+fields=(ROOT_BG BG ALT FG DIM ACCENT SELECTION RED GREEN YELLOW BLUE MAGENTA CYAN)
+read -ra colors < "$base/themes/palettes/$name"
+(( ${#colors[@]} == ${#fields[@]} )) || exit 2
+for i in "${!fields[@]}"; do
+    [[ ${colors[i]} =~ ^#[[:xdigit:]]{6}$ ]] || exit 2
+    export "${fields[i]}=${colors[i]}"
+done
+
+mkdir -p "$state"
+exec 9>"$state/lock"
+flock 9
+stage=$(mktemp -d "$state/theme.XXXXXXXX")
+trap 'if [[ -n $stage ]]; then rm -rf -- "$stage"; fi' EXIT
+render() {
+    envsubst < "$base/$1" > "$stage/$2"
+    [[ -s $stage/$2 ]]
+}
+render themes/templates/appearance.conf appearance.conf
+render i3status/config status.conf
+render xterm/Xresources Xresources
+render rofi/config.rasi rofi.rasi
+render dunst/dunstrc dunstrc
+render xsettingsd/config xsettings
+printf '%s %s\n' "$name" "$size" > "$stage/choice"
+printf '%s\n' "$ROOT_BG" > "$stage/root"
+sed "s|^include .*appearance.conf$|include \"$stage/appearance.conf\"|" "$base/i3/config" > "$stage/check"
+i3 -C -c "$stage/check"
+rofi -rasi-validate "$stage/rofi.rasi"
+rm "$stage/check"
+previous=$(readlink "$live" || :)
+ln -s "${stage##*/}" "$stage/next"
+mv -Tf "$stage/next" "$live"
+stage=
+if [[ $previous =~ ^theme\.[a-zA-Z0-9]{8}$ ]]; then rm -rf -- "${state:?}/$previous"; fi
+if $reload; then
+    xrdb -nocpp -merge "$live/Xresources"
+    xsetroot -solid "$ROOT_BG"
+    i3-msg -q reload
+    dunstctl reload "$live/dunstrc"
+    pid=$(cat "${XDG_RUNTIME_DIR:?}/i3-next-settings.pid" 2>/dev/null || :)
+    if [[ $pid =~ ^[0-9]+$ && $(cat "/proc/$pid/comm" 2>/dev/null) == xsettingsd ]]; then
+        kill -HUP "$pid"
+    fi
+fi

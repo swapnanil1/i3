@@ -1,0 +1,30 @@
+general {
+    output_format = "i3bar"
+    colors = true
+    color_good = "${FG}"
+    color_degraded = "${YELLOW}"
+    color_bad = "${RED}"
+    interval = 5
+}
+order += "cpu_usage"
+order += "memory"
+order += "volume master"
+order += "tztime local"
+cpu_usage {
+    format = "CPU %usage"
+    max_threshold = 90
+}
+memory {
+    format = "RAM %used"
+    threshold_degraded = "1G"
+    format_degraded = "Low RAM  %available free"
+    decimals = 1
+}
+volume master {
+    device = "pulse"
+    format = "VOL %volume"
+    format_muted = "MUTED"
+}
+tztime local {
+    format = "%a %d %b   %H:%M  "
+}

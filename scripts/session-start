@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Started once by i3. X clients terminate with this display.
+set -u
+tools=$HOME/.config/i3-next/scripts
+live=$HOME/.local/state/i3-next/current
+export XDG_CURRENT_DESKTOP=i3 XDG_SESSION_TYPE=x11
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE WAYLAND_DISPLAY=
+"$tools/keyring-check" --snapshot &
+"$tools/display"
+xrdb -nocpp -merge "$live/Xresources"
+xsetroot -solid "$(cat "$live/root")"
+setxkbmap -option altwin:swap_lalt_lwin
+xsettingsd -c "$live/xsettings" &
+echo $! > "${XDG_RUNTIME_DIR:?}/i3-next-settings.pid"
+dunst -config "$live/dunstrc" &
+/usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+# Use the native X11 tray. Leave network and radio management to the system.
+if command -v nm-applet >/dev/null && systemctl is-active --quiet NetworkManager.service; then
+    nm-applet &
+fi
+if command -v blueman-applet >/dev/null && compgen -G '/sys/class/bluetooth/hci*' >/dev/null &&
+    systemctl is-active --quiet bluetooth.service; then
+    blueman-applet &
+fi
+xset s 600 0
+xset +dpms && xset dpms 0 0 900
+xss-lock --transfer-sleep-lock -- "$tools/power" locker &
+locker=$!
+
+# Seed Mousepad once, without replacing any existing dconf preferences.
+if [[ ! -e $HOME/.local/state/i3-next/mousepad-seeded ]] && command -v dconf >/dev/null; then
+    if prefs=$(dconf list /org/xfce/mousepad/) && [[ -z $prefs ]]; then
+        schema=org.xfce.mousepad.preferences.view
+        gsettings set "$schema" show-line-numbers true
+        gsettings set "$schema" use-default-monospace-font false
+        gsettings set "$schema" font-name 'JetBrainsMono Nerd Font 12'
+        gsettings set "$schema" color-scheme oblivion
+    fi
+    touch "$HOME/.local/state/i3-next/mousepad-seeded"
+fi
+# A dead locker must never silently leave the machine unlocked.
+wait "$locker"
+notify-send -u critical "Idle locking stopped" "Use Mod+Shift+X to lock manually. Check xss-lock before suspending."

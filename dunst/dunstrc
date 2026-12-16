@@ -1,0 +1,40 @@
+[global]
+    font = Inter ${UI}
+    width = 400
+    height = (0, 180)
+    origin = top-right
+    offset = (12, ${OFFSET})
+    notification_limit = 3
+    padding = 14
+    horizontal_padding = 16
+    text_icon_padding = 12
+    gap_size = 0
+    separator_height = 2
+    separator_color = frame
+    frame_width = 2
+    corner_radius = 0
+    transparency = 0
+    format = "<b>%s</b>\n%b"
+    max_icon_size = 36
+    icon_theme = "${ICONS}"
+    enable_recursive_icon_lookup = true
+    mouse_left_click = close_current
+    mouse_right_click = close_all
+
+[urgency_low]
+    background = "${BG}"
+    foreground = "${FG}"
+    frame_color = "${ALT}"
+    timeout = 3
+
+[urgency_normal]
+    background = "${BG}"
+    foreground = "${FG}"
+    frame_color = "${ACCENT}"
+    timeout = 6
+
+[urgency_critical]
+    background = "${BG}"
+    foreground = "${FG}"
+    frame_color = "${RED}"
+    timeout = 0

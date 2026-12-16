@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(mktemp -d)
+trap 'rm -rf -- "$root"' EXIT
+export HOME=$root XDG_RUNTIME_DIR=$root XDG_DATA_HOME=$root/data PATH=$root:$PATH
+mkdir -p "$HOME/.config" "$XDG_DATA_HOME/applications"
+printf '[Default Applications]\ntext/html=personal.desktop;\n' > "$HOME/.config/mimeapps.list"
+printf '[Removed Associations]\nvideo/mp4=mpv.desktop;\n' > "$XDG_DATA_HOME/applications/mimeapps.list"
+scripts/mime-defaults
+file=$HOME/.config/i3-mimeapps.list
+if grep -Eq '^(text/html|video/mp4)=' "$file"; then exit 1; fi
+grep -qx 'inode/directory=thunar.desktop;' "$file"
+grep -qx 'x-scheme-handler/https=firefox.desktop;' "$file"
+grep -qx 'text/html=personal.desktop;' "$HOME/.config/mimeapps.list"
+echo custom > "$file"
+scripts/mime-defaults
+[[ $(<"$file") == custom ]]
+
+cat > "$root/busctl" <<'MOCK'
+#!/bin/bash
+set -eu
+[[ $* == *"--auto-start=no"* ]] || exit 1
+[[ $MODE != unavailable ]] || exit 1
+case $* in
+    *'ReadAlias s default')
+        if [[ $MODE == missing ]]; then echo 'o "/"'; else echo 'o "/org/freedesktop/secrets/collection/default_5fset"'; fi ;;
+    *'get-property '*'org.freedesktop.Secret.Collection Locked')
+        if [[ $MODE == locked && $* == *'/login '* ]]; then echo 'b true'; else echo 'b false'; fi ;;
+    *) exit 1 ;;
+esac
+MOCK
+chmod +x "$root/busctl"
+export MODE=unlocked
+scripts/keyring-check --snapshot
+scripts/keyring-check > "$root/result"
+grep -q 'at i3 startup: unlocked' "$root/result"
+grep -q 'Default keyring now: unlocked' "$root/result"
+for MODE in unavailable missing locked; do
+    if scripts/keyring-check > "$root/result"; then exit 1; fi
+    grep -q WARN "$root/result"
+done
+echo 'MIME preservation and Secret Service state checks passed'

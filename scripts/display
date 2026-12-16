@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Only touch one active, unrotated panel at native resolution. Do not move,
+# enable or disable outputs. --query also makes the decision easy to test.
+set -eu
+export LC_ALL=C
+read -r output mode rate < <(xrandr --query | awk '
+    /^[^[:space:]]/ {
+        out = ""
+        if ($2 != "connected") next
+        connected++
+        if ($3 !~ /^[0-9]+x[0-9]+[+-]/ && $4 !~ /^[0-9]+x[0-9]+[+-]/) next
+        if (/ (left|right|inverted) \(/) next
+        out = $1
+    }
+    out && /^[[:space:]]/ && /\+/ && /\*/ {
+        for (i=2; i<=NF; i++) {
+            hz=$i+0
+            delta=(hz>144 ? hz-144 : 144-hz)
+            if (delta <= 0.5 && $i ~ /\*/) correct=1
+            if (delta <= 0.5 && (!best || delta < distance)) {
+                name=out; mode=$1; best=hz; distance=delta
+            }
+        }
+    }
+    END { if (connected==1 && best && !correct) print name, mode, best }
+') || exit 0
+xrandr --output "$output" --mode "$mode" --rate "$rate"

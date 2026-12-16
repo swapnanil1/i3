@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -eu
+live=$HOME/.local/state/i3-next/current
+lock() {
+    color=$(cat "$live/root" || echo '#242933')
+    exec i3lock --nofork --show-failed-attempts --color "${color#\#}"
+}
+menu() { rofi -config "$live/rofi.rasi" -dmenu -no-custom -p "$1"; }
+case ${1:-} in
+    locker) lock ;;
+    lock) if pgrep -xu "$UID" xss-lock >/dev/null && xset s activate; then exit 0; fi
+          lock ;;
+esac
+choice=$(printf '%s\n' Lock Suspend 'Reload i3' 'Restart i3' 'Log out' Reboot 'Power off' | menu Session) || exit 0
+case $choice in
+    Lock) exec "$0" lock ;;
+    Suspend) pgrep -xu "$UID" xss-lock >/dev/null || { notify-send -u critical 'Locker unavailable'; exit 1; }
+             systemctl suspend ;;
+    'Reload i3') i3-msg reload ;;
+    'Restart i3') i3-msg restart ;;
+    *)
+        [[ $(printf 'Cancel\n%s\n' "$choice" | menu Confirm) == "$choice" ]] || exit 0
+        case $choice in
+            'Log out') i3-msg exit ;;
+            Reboot) systemctl reboot ;;
+            'Power off') systemctl poweroff ;;
+        esac ;;
+esac

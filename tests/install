@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Run the installer against a throwaway tree. No root, services or package writes.
+set -euo pipefail
+root=$(mktemp -d)
+trap 'rm -rf -- "$root"' EXIT
+export HOME=$root/home PATH=$root/bin:$PATH
+unset XDG_CONFIG_HOME DISPLAY WAYLAND_DISPLAY
+export XDG_DATA_HOME=$HOME/.local/share
+export XDG_RUNTIME_DIR=$root
+mkdir -p "$root"/{bin,repo,etc/X11/xorg.conf.d,etc/ly,sys/bus/pci/devices/gpu} "$HOME/.config/i3"
+cp -r i3 i3status scripts packages seeds xorg themes xterm rofi xsettingsd dunst "$root/repo"
+sed -e "s|^etc=/etc|etc=$root/etc|" -e "s|^hardware /sys /proc/cpuinfo|hardware $root/sys $root/cpu|" install.sh > "$root/repo/install.sh"
+cd "$root/repo"
+sed -i "s|/etc/X11|$root/etc/X11|g" scripts/doctor
+touch "$root/etc/arch-release"
+echo 0x030000 > "$root/sys/bus/pci/devices/gpu/class"
+echo 0x1002 > "$root/sys/bus/pci/devices/gpu/vendor"
+echo AuthenticAMD > "$root/cpu"
+echo old > "$HOME/.config/i3/config"
+echo 'border_fg = 0x00FFFFFF' > "$root/etc/ly/config.ini"
+cat > "$root/bin/mock" <<'MOCK'
+#!/bin/bash
+set -eu
+case ${0##*/} in
+    sudo) case $1 in
+        cp|sed|install) [[ ${!#} == "$HOME"/../etc/* || ${!#} == "$(dirname "$HOME")"/etc/* ]] || exit 1 ;;
+        pacman|systemctl) : ;;
+        *) exit 1 ;;
+    esac; exec "$@" ;;
+    pacman)
+        if [[ $2 == networkmanager ]]; then [[ -f $HOME/nm ]]; exit; fi
+        if [[ $1 == -Q ]]; then exit 0; fi
+        if [[ $1 == -Qq ]]; then [[ $2 != ly || -f $HOME/installed ]]; exit; fi
+        echo "$*" > "$HOME/installed" ;;
+    systemctl)
+        case $1 in
+            is-enabled)
+                if [[ $2 == bluetooth.service && -e $HOME/bluetooth ]]; then cat "$HOME/bluetooth"; exit; fi
+                exit 1 ;;
+            list-unit-files) if [[ -e $HOME/enabled ]]; then echo "ly@tty2.service enabled"; fi ;;
+            enable)
+                if [[ $2 == bluetooth.service ]]; then echo enabled > "$HOME/bluetooth"
+                else echo "$2" >> "$HOME/enabled"; fi ;;
+        esac ;;
+    fc-match) echo "${!#}" ;;
+    lspci|journalctl|xdg-user-dirs-update|seahorse) : ;;
+esac
+MOCK
+chmod +x "$root/bin/mock"
+for tool in sudo pacman systemctl fc-match lspci journalctl xdg-user-dirs-update seahorse; do
+    ln -s mock "$root/bin/$tool"
+done
+cat > "$root/etc/X11/xorg.conf.d/20-amdgpu.conf" <<'OLD'
+# Applies only when the kernel driver is amdgpu; needs xf86-video-amdgpu.
+# VariableRefresh = FreeSync for fullscreen windows (picom unredirects them).
+Section "OutputClass"
+	Identifier "AMD Radeon"
+	MatchDriver "amdgpu"
+	Driver "amdgpu"
+	Option "TearFree" "true"
+	Option "VariableRefresh" "true"
+EndSection
+OLD
+bash install.sh --dry-run > "$root/preview"
+[[ ! -e $HOME/installed && ! -e $HOME/.local && ! -L $HOME/.config/i3 ]]
+bash install.sh --yes > "$root/result"
+grep -q xf86-video-amdgpu "$HOME/installed"
+grep -q amd-ucode "$HOME/installed"
+grep -qw seahorse "$HOME/installed"
+cmp seeds/i3-mimeapps.list "$HOME/.config/i3-mimeapps.list"
+if grep -Eq 'blueman|bluez|network-manager-applet|nm-connection-editor' "$HOME/installed"; then exit 1; fi
+[[ ! -e $HOME/bluetooth ]]
+cmp xorg/20-amdgpu.conf "$root/etc/X11/xorg.conf.d/20-amdgpu.conf"
+grep -q 'VariableRefresh.*true' "$root"/etc/X11/xorg.conf.d/20-amdgpu.conf.bak-*
+grep -qx old "$HOME"/.config/i3.bak-*/config
+echo 'custom preference' > "$HOME/.config/htop/htoprc"
+echo 0x8086 > "$root/sys/bus/pci/devices/gpu/vendor"
+echo GenuineIntel > "$root/cpu"
+mkdir -p "$root/sys/class/bluetooth/hci0"
+touch "$HOME/nm"
+bash install.sh > "$root/result"
+for package in network-manager-applet nm-connection-editor bluez bluez-utils blueman; do
+    [[ " $(cat "$HOME/installed") " == *" $package "* ]]
+done
+[[ $(<"$HOME/bluetooth") == enabled ]]
+echo masked > "$HOME/bluetooth"
+rmdir "$root/sys/class/bluetooth/hci0"
+mkdir -p "$root/sys/class/rfkill/rfkill0"
+echo bluetooth > "$root/sys/class/rfkill/rfkill0/type"
+bash install.sh > "$root/result"
+grep -qw blueman "$HOME/installed"
+[[ $(<"$HOME/bluetooth") == masked ]]
+grep -q intel-ucode "$HOME/installed"
+if grep -q 'xf86-video-amdgpu\|amd-ucode' "$HOME/installed"; then exit 1; fi
+[[ $(<"$HOME/enabled") == ly@tty2.service ]]
+[[ $(<"$HOME/.config/htop/htoprc") == 'custom preference' ]]
+[[ $(find "$HOME/.config" -name 'i3.bak-*' | wc -l) == 1 ]]
+echo custom > "$root/etc/X11/xorg.conf.d/40-libinput.conf"
+if bash install.sh > "$root/result" 2>&1; then exit 1; fi
+grep -q 'Preserving custom' "$root/result"
+echo 'Installer dry run, AMD migration, CPU/GPU detection, repeat install and conflict checks passed'

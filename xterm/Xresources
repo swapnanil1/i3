@@ -1,0 +1,54 @@
+XTerm*termName: xterm-256color
+XTerm*renderFont: true
+XTerm*faceName: JetBrainsMono Nerd Font:antialias=true
+XTerm*faceSize: ${TERM_PT}
+XTerm*faceSize1: 9
+XTerm*faceSize2: 11
+XTerm*faceSize3: 12
+XTerm*faceSize4: 14
+XTerm*faceSize5: 16
+XTerm*faceSize6: 19
+XTerm*utf8: 2
+XTerm*utf8Fonts: true
+XTerm*locale: true
+XTerm*internalBorder: ${PAD}
+XTerm*scrollBar: false
+XTerm*toolBar: false
+XTerm*saveLines: 10000
+XTerm*scrollTtyOutput: false
+XTerm*scrollKey: true
+XTerm*bellIsUrgent: true
+XTerm*visualBell: true
+XTerm*cursorBlink: false
+XTerm*boldMode: true
+XTerm*boldColors: false
+XTerm*background: ${BG}
+XTerm*foreground: ${FG}
+XTerm*cursorColor: ${ACCENT}
+XTerm*highlightColor: ${SELECTION}
+XTerm*highlightTextColor: ${FG}
+XTerm*highlightColorMode: true
+XTerm*color0: ${ALT}
+XTerm*color1: ${RED}
+XTerm*color2: ${GREEN}
+XTerm*color3: ${YELLOW}
+XTerm*color4: ${BLUE}
+XTerm*color5: ${MAGENTA}
+XTerm*color6: ${CYAN}
+XTerm*color7: ${FG}
+XTerm*color8: ${DIM}
+XTerm*color9: ${RED}
+XTerm*color10: ${GREEN}
+XTerm*color11: ${YELLOW}
+XTerm*color12: ${BLUE}
+XTerm*color13: ${MAGENTA}
+XTerm*color14: ${CYAN}
+XTerm*color15: ${FG}
+XTerm*VT100.translations: #override \
+    Ctrl Shift <Key>C: copy-selection(CLIPBOARD) \n\
+    Ctrl Shift <Key>V: insert-selection(CLIPBOARD) \n\
+    Shift <Key>Insert: insert-selection(PRIMARY) \n\
+    Ctrl <Key>plus: larger-vt-font() \n\
+    Ctrl <Key>equal: larger-vt-font() \n\
+    Ctrl <Key>minus: smaller-vt-font() \n\
+    Ctrl <Key>0: set-vt-font(d)

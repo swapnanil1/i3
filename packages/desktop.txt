@@ -1,0 +1,14 @@
+i3-wm
+i3status
+i3lock
+xss-lock
+xterm
+rofi
+dunst
+libnotify
+htop
+playerctl
+xsettingsd
+adw-gtk-theme
+papirus-icon-theme
+adwaita-icon-theme

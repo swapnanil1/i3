@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Keep defaults local to i3. Explicit user choices in other lists take priority.
+set -euo pipefail
+config=$HOME/.config
+dest=$config/i3-mimeapps.list
+if [[ -e $dest || -L $dest ]]; then
+    echo "Keeping existing $dest"
+    exit 0
+fi
+data=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+sources=()
+for file in "$config/mimeapps.list" "$data/mimeapps.list" "$data/i3-mimeapps.list" "$data/defaults.list"; do
+    if [[ -f $file ]]; then sources+=("$file"); fi
+done
+seed=$(dirname "$(realpath "$0")")/../seeds/i3-mimeapps.list
+tmp=$(mktemp "$config/.i3-mimeapps.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+awk -F '[[:space:]]*=' '
+    FILENAME == ARGV[ARGC-1] { if (!($1 in skip)) print; next }
+    /^\[/ { personal = /^\[(Default Applications|Removed Associations)\]/; next }
+    personal && NF>1 { skip[$1]=1 }
+' "${sources[@]}" "$seed" > "$tmp"
+mv -nT "$tmp" "$dest"

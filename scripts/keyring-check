@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Only read Secret Service metadata. Never unlock, list entries or start a provider.
+set -u
+base=/org/freedesktop/secrets
+service=org.freedesktop.secrets
+bus=(busctl --user --timeout=2 --auto-start=no)
+snapshot=${XDG_RUNTIME_DIR:-}/i3-next-keyring
+collection_state() {
+    local result
+    result=$("${bus[@]}" get-property "$service" "$1" org.freedesktop.Secret.Collection Locked 2>/dev/null) || {
+        echo unavailable; return
+    }
+    case $result in
+        'b false') echo unlocked ;;
+        'b true') echo locked ;;
+        *) echo unknown ;;
+    esac
+}
+if [[ ${1:-} == --snapshot ]]; then
+    [[ -n ${XDG_RUNTIME_DIR:-} ]] || exit 0
+    # PAM may still be handing off to the session bus.
+    for delay in 0 1 2; do
+        sleep "$delay"
+        state=$(collection_state "$base/collection/login")
+        [[ $state == unlocked ]] && break
+    done
+    printf '%s\n' "$state" > "$snapshot"
+    exit 0
+fi
+if [[ -n ${XDG_RUNTIME_DIR:-} && -f $snapshot ]]; then
+    printf 'Login keyring at i3 startup: %s\n' "$(<"$snapshot")"
+fi
+alias_reply=$("${bus[@]}" call "$service" "$base" org.freedesktop.Secret.Service ReadAlias s default 2>/dev/null) || {
+    echo 'WARN   No responsive Secret Service on this user bus.'
+    exit 1
+}
+path=${alias_reply#o \"}
+path=${path%\"}
+login=$(collection_state "$base/collection/login")
+echo "Login keyring now: $login"
+if [[ $path == / ]]; then
+    echo 'WARN   No default collection. Open Seahorse to set up a keyring.'
+    exit 1
+fi
+default=$(collection_state "$path")
+echo "Default keyring now: $default"
+if [[ $default != unlocked || $login == locked ]]; then
+    echo 'WARN   Check the login and default collections in Seahorse.'
+    exit 1
+fi

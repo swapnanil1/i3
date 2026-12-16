@@ -1,0 +1,55 @@
+configuration {
+    modes: "drun,window";
+    show-icons: true;
+    icon-theme: "${ICONS}";
+    matching: "fuzzy";
+    display-drun: "Apps";
+    display-window: "Windows";
+    drun-display-format: "{name}";
+    window-format: "{c}   {t}";
+    terminal: "xterm";
+}
+@theme "default"
+* {
+    font: "Inter ${MENU_PT}";
+    background-color: transparent;
+    text-color: ${FG};
+    border-color: ${ACCENT};
+    spacing: 0px;
+}
+window {
+    location: center;
+    width: ${WIDTH}px;
+    background-color: ${BG};
+    border: 2px;
+    padding: 16px;
+}
+mainbox { children: [inputbar, message, listview]; spacing: 12px; }
+inputbar {
+    children: [prompt, entry];
+    background-color: ${ALT};
+    padding: 12px 14px;
+    spacing: 16px;
+}
+prompt { text-color: ${ACCENT}; }
+entry { placeholder: "Search…"; placeholder-color: ${DIM}; }
+listview {
+    lines: 8;
+    spacing: 3px;
+    border: 0px;
+    padding: 0px;
+    fixed-height: false;
+    scrollbar: false;
+}
+element { padding: 9px 14px; spacing: 12px; }
+element normal.normal, element alternate.normal,
+element normal.active, element alternate.active {
+    background-color: ${BG};
+    text-color: ${FG};
+}
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: ${ACCENT};
+    text-color: ${BG};
+}
+element-icon { size: 1.3em; background-color: inherit; }
+element-text { vertical-align: 0.5; background-color: inherit; text-color: inherit; }

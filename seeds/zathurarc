@@ -1,0 +1,8 @@
+set font "JetBrainsMono Nerd Font 11"
+set statusbar-bg "#2e3440"
+set statusbar-fg "#eceff4"
+set inputbar-bg "#242933"
+set inputbar-fg "#eceff4"
+set highlight-color "#ebcb8b"
+set highlight-active-color "#88c0d0"
+set recolor false
