@@ -13,7 +13,10 @@ xsettingsd -c "$live/xsettings" &
 echo $! > "${XDG_RUNTIME_DIR:?}/i3-next-settings.pid"
 dunst -config "$live/dunstrc" &
 /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
-# Use the native X11 tray. Leave network and radio management to the system.
+# Register the StatusNotifier watcher before launching any tray applets.
+if ! "$tools/tray"; then
+    notify-send -u critical 'Tray bridge unavailable' 'Run ./install.sh --doctor from the i3 checkout.'
+fi
 if command -v nm-applet >/dev/null && systemctl is-active --quiet NetworkManager.service; then
     nm-applet &
 fi

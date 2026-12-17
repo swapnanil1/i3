@@ -1,5 +1,6 @@
 i3-wm
 i3status
+snixembed
 i3lock
 xss-lock
 xterm

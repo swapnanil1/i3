@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# One bridge per session bus. i3bar handles native XEmbed icons itself.
+set -eu
+watcher=org.kde.StatusNotifierWatcher
+ready() {
+    local state
+    state=$(busctl --user --timeout=2 --auto-start=no get-property "$watcher" \
+        /StatusNotifierWatcher "$watcher" IsStatusNotifierHostRegistered 2>/dev/null) || return 1
+    [[ $state == 'b true' ]]
+}
+if ready; then exit 0; fi
+if [[ ${1:-} == --check ]]; then exit 1; fi
+# --fork waits for registration. Bound startup so a broken bus cannot stall login.
+timeout 5 snixembed --fork
+ready

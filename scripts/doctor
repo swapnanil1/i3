@@ -78,6 +78,7 @@ if ! $setup && [[ -n ${DISPLAY:-} && ${XDG_SESSION_TYPE:-x11} == x11 ]] && xrand
         [[ -r $log ]] && grep -Ei 'AMDGPU\([0-9]+\):.*(TearFree|VariableRefresh|Chipset)|modeset\([0-9]+\):.*glamor' "$log"
     done
     for process in i3 i3bar i3status dunst xsettingsd xss-lock; do check "$process" pgrep -xu "$UID" "$process"; done
+    check 'StatusNotifier tray host' scripts/tray --check
     check 'audio server' wpctl status
     check 'PulseAudio compatibility for calls and games' timeout 5 pactl info
     for node in SINK SOURCE; do

@@ -44,8 +44,11 @@ The installer runs a full Arch upgrade with `pacman -Syu --needed`. It enables L
 |---|---|
 | Passwords and Keys | Open Seahorse with Mod+Space or run `seahorse`. Ly's packaged PAM hooks handle GNOME Keyring. The MATE Polkit agent handles graphical administrator prompts separately. |
 | Default applications | Firefox opens web links and HTML, Thunar opens folders, Mousepad opens plain text and Zathura opens PDFs. Ristretto, mpv and Xarchiver handle common image, media and archive formats. |
+| System tray | i3bar displays native XEmbed icons. Every install includes [snixembed](https://man.archlinux.org/man/snixembed.1.en) for StatusNotifier icons. Login starts the bridge before the network and Bluetooth applets. It stays running across theme changes and i3 restarts. |
 | Network connections | When NetworkManager is installed, setup adds the tray applet and `nm-connection-editor`. The applet starts when NetworkManager is active at i3 login. Setup never enables NetworkManager or replaces other network services. |
 | Bluetooth | A detected controller, Bluetooth rfkill entry or standard USB Bluetooth interface adds BlueZ, its utilities and Blueman. Setup enables the service for next boot unless masked. The tray applet starts if a controller and active service are present at login. Use `blueman-manager` for pairing. Rerun setup with a new adapter attached if detection originally missed it. |
+
+If tray icons go missing, run `./install.sh --doctor` inside i3. If the StatusNotifier host check fails, run `~/.config/i3-next/scripts/tray` to start the bridge again, then reopen any affected apps. An app must provide its own tray icon. AppIndicator support is partial. Use Mod+Tab to find open windows.
 
 The installer creates `~/.config/i3-mimeapps.list` once. It skips types with existing personal defaults or removals and leaves an existing i3 list untouched. Edit this file for later i3-specific changes. Shared MIME lists stay intact. The desktop-specific list applies when the session identifies itself as i3. Mod+B always opens Firefox.
 
@@ -164,6 +167,6 @@ make compatibility
 
 The first command checks scripts, native config parsing, all palette/size combinations, text contrast, shortcuts, simulated RandR output, mocked installer transactions and package availability in local sync databases. The smoke test additionally needs xorg-server-xvfb and xdotool. It opens an isolated X11 session and checks emergency keys, launching, theme changes and i3 restart. It skips real session startup, locking and hardware control.
 
-`make compatibility` includes the smoke test and needs a C compiler, libx11 and sdl3. It checks software-rendered SDL windows in tiled, floating, fullscreen and borderless states. It verifies focus after workspace switches and compares changing pixels captured from the window and the desktop. It never starts Steam or Proton.
+`make compatibility` includes the smoke test and needs a C compiler, pkgconf, glib2, libx11 and sdl3. It checks the pixels of three StatusNotifier icons in i3bar after a client relaunch, every palette change and three i3 restarts. It also checks software-rendered SDL windows in tiled, floating, fullscreen and borderless states. It verifies focus after workspace switches and compares changing pixels captured from the window and the desktop. It never starts Steam or Proton.
 
 No hardware measurements are implied by these tests. Ly boot, PAM authentication, suspend/resume, physical monitor sync, GPU artifacts and VRAM use under inference require a real installation.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable visual smoke test. Never start the real session helpers here.
+# Isolated display and session bus. Skip hardware, login and locking helpers.
 set -euo pipefail
 if [[ ${1:-} != --inside ]]; then
     work=$(mktemp -d)
@@ -26,7 +26,8 @@ notifications=$!
 sed '/^exec --no-startup-id/d' i3/config > "$HOME/config"
 i3 -c "$HOME/config" > "$HOME/log" 2>&1 &
 wm=$!
-trap 'kill "$notifications" "$settings" "$wm" 2>/dev/null || :; wait || :' EXIT
+clients=()
+trap 'kill "${clients[@]}" "$notifications" "$settings" "$wm" 2>/dev/null || :; wait || :' EXIT
 retry() {
     for _ in {1..50}; do
         if "$@" >/dev/null 2>&1; then return 0; fi
@@ -37,6 +38,22 @@ retry() {
     exit 1
 }
 retry i3-msg -t get_workspaces
+if scripts/tray --check; then
+    echo 'Unexpected tray host on the private session bus' >&2
+    exit 1
+fi
+scripts/tray
+watcher() {
+    busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+        GetNameOwner s org.kde.StatusNotifierWatcher
+}
+owner=$(watcher)
+scripts/tray
+check_tray() {
+    scripts/tray --check
+    [[ $(watcher) == "$owner" ]]
+    if (( ${#clients[@]} )); then retry "$HOME/tray-test"; fi
+}
 if [[ ${I3_TEST_SDL:-} == 1 ]]; then
     cc -std=c11 -Wall -Wextra tests/display.c -o "$HOME/display-test" -lSDL3 -lX11
     "$HOME/display-test"
@@ -70,13 +87,33 @@ xdotool key super+shift+t
 retry xdotool search --onlyvisible --name 'rofi - Palette'
 xdotool key Down Return
 retry grep -qx 'gruvbox standard' "$live/choice"
+if [[ ${I3_TEST_SDL:-} == 1 ]]; then
+    read -ra flags <<< "$(pkg-config --cflags --libs gio-2.0)"
+    cc -std=c11 -Wall tests/tray.c -o "$HOME/tray-test" "${flags[@]}" -lX11
+    for icon in 0 1 2; do
+        "$HOME/tray-test" "$icon" &
+        clients+=("$!")
+    done
+    check_tray
+    kill "${clients[1]}"
+    wait "${clients[1]}" || :
+    retry "$HOME/tray-test" --without-green
+    "$HOME/tray-test" 1 &
+    clients[1]=$!
+    check_tray
+    echo 'Three StatusNotifier icons visible after a client relaunch'
+fi
 for file in themes/palettes/*; do
     scripts/theme "${file##*/}"
     read -r bg _ < "$file"
     bar=$(i3-msg -t get_bar_config bar-0)
     [[ $bar == *"$bg"* ]]
+    check_tray
 done
-i3-msg restart >/dev/null
-sleep .5
-retry i3-msg -t get_workspaces
-echo 'X11 shortcuts, live palettes and restart passed'
+for _ in {1..3}; do
+    i3-msg restart >/dev/null
+    sleep .5
+    retry i3-msg -t get_workspaces
+    check_tray
+done
+echo 'X11 shortcuts, live palettes, tray and three restarts passed'

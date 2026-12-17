@@ -107,6 +107,7 @@ cmp "$root/original-auth" "$root/etc/pam.d/system-auth"
 grep -q xf86-video-amdgpu "$HOME/installed"
 grep -q amd-ucode "$HOME/installed"
 grep -qw seahorse "$HOME/installed"
+grep -qw snixembed "$HOME/installed"
 if grep -Eq 'steam|lib32-' "$HOME/installed"; then exit 1; fi
 cmp "$root/original" "$root/etc/pacman.conf"
 cmp seeds/i3-mimeapps.list "$HOME/.config/i3-mimeapps.list"
