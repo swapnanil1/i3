@@ -11,6 +11,10 @@ if [[ ${1:-} != --inside ]]; then
 fi
 mkdir -p "$HOME/.config"
 ln -s "$PWD" "$HOME/.config/i3-next"
+# Reproduce an X11 login with toolkit settings left over from a Wayland session.
+export XDG_SESSION_DESKTOP=i3 XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY=wayland-9
+export SDL_VIDEO_DRIVER=wayland SDL_VIDEODRIVER=wayland
+. xorg/90-i3-next.sh
 scripts/theme --prepare nord
 live=$HOME/.local/state/i3-next/current
 xrdb -nocpp -merge "$live/Xresources"
@@ -35,7 +39,7 @@ retry() {
 retry i3-msg -t get_workspaces
 if [[ ${I3_TEST_SDL:-} == 1 ]]; then
     cc -std=c11 -Wall -Wextra tests/display.c -o "$HOME/display-test" -lSDL3 -lX11
-    SDL_VIDEO_DRIVER=x11 "$HOME/display-test"
+    "$HOME/display-test"
     xterm -name fullscreen-test -T FullscreenTest -e sleep 25 &
     client=$!
     retry xdotool search --onlyvisible --name '^FullscreenTest$'

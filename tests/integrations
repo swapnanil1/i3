@@ -40,3 +40,50 @@ for MODE in unavailable missing locked; do
     grep -q WARN "$root/result"
 done
 echo 'MIME preservation and Secret Service state checks passed'
+
+ln -s "$PWD" "$HOME/.config/i3-next"
+export DISPLAY=:87 WAYLAND_DISPLAY=wayland-7 SWAYSOCK=/tmp/stale
+export XDG_SESSION_DESKTOP=sway XDG_CURRENT_DESKTOP=sway DESKTOP_SESSION=sway XDG_SESSION_TYPE=wayland
+export GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland SDL_VIDEODRIVER=wayland SDL_VIDEO_DRIVER=wayland
+. xorg/90-i3-next.sh
+[[ $XDG_CURRENT_DESKTOP == sway && $WAYLAND_DISPLAY == wayland-7 && $SDL_VIDEO_DRIVER == wayland ]]
+export XDG_SESSION_TYPE=x11 XDG_SESSION_DESKTOP=KDE
+. xorg/90-i3-next.sh
+[[ $XDG_SESSION_DESKTOP == KDE && $GDK_BACKEND == wayland ]]
+export XDG_SESSION_DESKTOP=i3 XAUTHORITY=$HOME/.Xauthority
+unset XDG_CURRENT_DESKTOP DESKTOP_SESSION
+. xorg/90-i3-next.sh
+[[ $XDG_CURRENT_DESKTOP == i3 && $DESKTOP_SESSION == i3 && $XDG_SESSION_TYPE == x11 ]]
+[[ ! -v GDK_BACKEND && ! -v QT_QPA_PLATFORM && ! -v SDL_VIDEODRIVER && ! -v SDL_VIDEO_DRIVER ]]
+[[ ! -v WAYLAND_DISPLAY && ! -v SWAYSOCK ]]
+export GDK_BACKEND=wayland,x11
+unset XDG_SESSION_DESKTOP
+export DESKTOP_SESSION=undefined
+. xorg/90-i3-next.sh
+[[ $GDK_BACKEND == wayland,x11 && $DESKTOP_SESSION == i3 && $XDG_SESSION_DESKTOP == i3 ]]
+cat > "$root/dbus-update-activation-environment" <<'MOCK'
+#!/bin/bash
+set -eu
+[[ $1 == --systemd ]]
+shift
+for key; do
+    if [[ $key == *=* ]]; then echo "$key"; else echo "$key=${!key}"; fi
+done > "$HOME/published"
+MOCK
+cat > "$root/systemctl" <<'MOCK'
+#!/bin/bash
+set -eu
+[[ $1 == --user && $2 == unset-environment ]]
+shift 2
+printf '%s\n' "$@" > "$HOME/cleared"
+MOCK
+chmod +x "$root/dbus-update-activation-environment" "$root/systemctl"
+scripts/session-sync
+for entry in DISPLAY=:87 XDG_CURRENT_DESKTOP=i3 XDG_SESSION_DESKTOP=i3 DESKTOP_SESSION=i3 XDG_SESSION_TYPE=x11 \
+             "XAUTHORITY=$XAUTHORITY" WAYLAND_DISPLAY= SWAYSOCK= GDK_BACKEND=wayland,x11; do
+    grep -Fxq "$entry" "$HOME/published"
+done
+for key in WAYLAND_DISPLAY SWAYSOCK SDL_VIDEODRIVER SDL_VIDEO_DRIVER QT_QPA_PLATFORM; do
+    grep -Fxq "$key" "$HOME/cleared"
+done
+echo 'i3 login, activation environment and other desktop isolation passed'

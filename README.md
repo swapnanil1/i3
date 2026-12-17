@@ -33,6 +33,7 @@ The installer runs a full Arch upgrade with `pacman -Syu --needed`. It enables L
 - The installer links `~/.config/i3-next` to the checkout and `~/.config/i3` to its i3 directory. Keep the checkout in place. Paths assume the default Arch config location.
 - Conflicting links or directories are moved to adjacent `.bak-DATE-TIME-PID` backups. The installer stops on a legacy `~/.i3/config` to avoid silently loading the wrong one.
 - Xorg snippets in `/etc/X11/xorg.conf.d` affect **all Xorg sessions**. Exact copies of the old project's AMD and mouse files are backed up and migrated. Unknown conflicting files require review. No Sway files are changed.
+- Ly sources `/etc/X11/xinit/xinitrc.d/90-i3-next.sh` before it starts i3. This hook only applies to i3 X11 sessions for users with the i3-next profile. Remove that file when uninstalling the profile.
 - Initial application settings for Thunar, Zathura and htop are copied only when missing. On first login Mousepad gets line numbers and a monospace font if it has no existing dconf preferences. These application preferences are shared across sessions. GTK appearance comes from i3's own XSettings process.
 - A newly installed Ly gets a quiet clock and accent border. The original config is backed up. Existing Ly settings are preserved.
 - Setup backs up the stock `/etc/pam.d/i3lock` and configures unlimited unlock retries for the installing user. See [Screen unlock](#screen-unlock).
@@ -63,6 +64,14 @@ The normal installer includes this change. To apply just the unlock policy to an
 
 Setup requires a local account with a usable password and recognizes the stock Arch PAM rules. It stops on custom rules so you can keep your existing authentication requirements. If you later add a second factor or change login providers, revisit this password-only policy. To undo it, restore the original `/etc/pam.d/i3lock.bak-…` file printed by setup to `/etc/pam.d/i3lock` before locking again.
 
+## Application launch environment
+
+Select **i3** in Ly. The login hook sets `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP` and `DESKTOP_SESSION` to `i3`, and `XDG_SESSION_TYPE` to `x11`. It clears stale Wayland and Sway sockets and Wayland-only GTK, Qt and SDL settings. Applications can choose their X11 backend. Toolkit fallback lists remain intact.
+
+At startup, i3 also sends the desktop identity, display and X authority to D-Bus and systemd user services. These services share an activation environment across sessions for the same user. Log out fully when switching desktops. A running application keeps the environment it started with.
+
+After updating an existing checkout, rerun the installer and log back into i3. A configuration reload alone cannot update i3's inherited environment. Run `./install.sh --doctor` in XTerm to compare terminal and service settings. If an app still reports an unknown desktop, check its launch options and any shell profile overrides. Some apps only recognize specific desktop environments, and Wayland-only software requires a Wayland session.
+
 ## Screen sharing and games
 
 Use the native Xorg session for sharing. Firefox can share a visible window or the entire display directly. [Zoom documents Xorg window sharing](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060596). Zoom is a separate install. The [GTK desktop portal](https://wiki.archlinux.org/title/XDG_Desktop_Portal) handles file selection but lacks ScreenCast. Clients that require that interface need a different sharing path, such as their web app in Firefox.
@@ -72,6 +81,8 @@ Open [the local sharing check](docs/share-check.html) from disk in Firefox with 
 For a Radeon PC, run `./install.sh --gaming` instead of the normal install command. Preview with `./install.sh --gaming --dry-run`. This adds [Steam](https://archlinux.org/packages/multilib/x86_64/steam/), 32-bit Mesa, RADV and PulseAudio client libraries, and Vulkan tools. If multilib is missing, the installer backs up `/etc/pacman.conf` and appends the system-wide Arch multilib repository using the existing mirror list. The change persists across normal installs. Leave multilib enabled while using those packages so they receive updates.
 
 Steam manages [Proton](https://github.com/ValveSoftware/Proton). Start with the game's default settings. Use **Mod+Shift+F** to float a windowed game that expects a fixed size. **Mod+F** toggles i3 fullscreen. Setup adds no launch overrides or background gaming services. The idle lock remains active unless the application inhibits it.
+
+The gaming install also includes `lib32-libxrandr`, `lib32-libxcursor` and `lib32-libxi` for older 32-bit programs using the system X11 libraries. Steam supplies its own [runtime libraries](https://github.com/ValveSoftware/steam-runtime) for many games. [Valve's anti-cheat documentation](https://partner.steamgames.com/doc/steamhardware/proton) explains why Easy Anti-Cheat and BattlEye support still depends on each game publisher.
 
 From the running desktop, `./install.sh --doctor --gaming` checks the optional packages, looks for a 64-bit RADV device and checks the audio services and default devices. This cannot certify individual games, anti-cheat support, meeting audio or driver stability.
 

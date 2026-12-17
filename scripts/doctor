@@ -16,6 +16,9 @@ check 'i3 configuration' i3 -C -c "$HOME/.config/i3/config"
 check 'generated theme' test -s "$HOME/.local/state/i3-next/current/appearance.conf"
 check 'Rofi theme' rofi -rasi-validate "$HOME/.local/state/i3-next/current/rofi.rasi"
 check 'i3 default applications' test -f "$HOME/.config/i3-mimeapps.list"
+hook=/etc/X11/xinit/xinitrc.d/90-i3-next.sh
+check 'i3 login environment' cmp -s xorg/90-i3-next.sh "$hook"
+check 'executable login hook' test -x "$hook"
 check 'Seahorse' command -v seahorse
 scripts/lock-policy --check || failed=1
 if [[ -f /usr/lib/security/pam_gnome_keyring.so ]] &&
@@ -50,6 +53,23 @@ for file in /sys/class/drm/card*/device/mem_info_vram_used; do
 done
 echo 'Configured Xorg options'
 grep -iHE 'TearFree|VariableRefresh|AccelProfile|AccelSpeed' /etc/X11/xorg.conf{,.d/*.conf} 2>/dev/null || :
+if ! $setup && [[ -n ${DISPLAY:-} ]]; then
+    # Print only the desktop keys. The manager environment may contain secrets.
+    manager=$(systemctl --user show-environment 2>/dev/null) || manager=
+    for pair in XDG_CURRENT_DESKTOP=i3 XDG_SESSION_DESKTOP=i3 DESKTOP_SESSION=i3 XDG_SESSION_TYPE=x11 "DISPLAY=$DISPLAY"; do
+        key=${pair%%=*}
+        check "session $pair" test "${!key-}" = "${pair#*=}"
+        check "user services $pair" grep -Fxq "$pair" <<< "$manager"
+    done
+    if [[ -n ${WAYLAND_DISPLAY:-} ]] || grep -Eq '^WAYLAND_DISPLAY=.' <<< "$manager"; then
+        echo 'WARN   Wayland display still set. Check shell profiles and log back into i3.'
+    fi
+    if [[ ${GDK_BACKEND:-} == wayland || ${QT_QPA_PLATFORM:-} == wayland ||
+          ${SDL_VIDEODRIVER:-} == wayland || ${SDL_VIDEO_DRIVER:-} == wayland ]]; then
+        echo 'WARN   A toolkit is forced to Wayland. Check shell profiles and launch options.'
+    fi
+    unset manager
+fi
 if ! $setup && [[ -n ${DISPLAY:-} && ${XDG_SESSION_TYPE:-x11} == x11 ]] && xrandr --query >/dev/null 2>&1; then
     echo 'Runtime (* = current, + = preferred, vrr_capable indicates support only)'
     xrandr --props | grep -E ' connected|[0-9]\*|TearFree|vrr_capable' || :

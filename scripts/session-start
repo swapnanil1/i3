@@ -3,8 +3,7 @@
 set -u
 tools=$HOME/.config/i3-next/scripts
 live=$HOME/.local/state/i3-next/current
-export XDG_CURRENT_DESKTOP=i3 XDG_SESSION_TYPE=x11
-dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE WAYLAND_DISPLAY=
+"$tools/session-sync" || echo 'Could not synchronize the i3 launch environment.' >&2
 "$tools/keyring-check" --snapshot &
 "$tools/display"
 xrdb -nocpp -merge "$live/Xresources"

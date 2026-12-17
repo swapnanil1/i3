@@ -63,7 +63,7 @@ hardware() {
     elif grep -q GenuineIntel "$cpu"; then packages+=(intel-ucode); fi
 }
 hardware /sys /proc/cpuinfo
-game_libs=(lib32-mesa lib32-vulkan-radeon lib32-libpulse)
+game_libs=(lib32-mesa lib32-vulkan-radeon lib32-libpulse lib32-libxrandr lib32-libxcursor lib32-libxi)
 if $gaming; then
     $amd || die '--gaming targets AMD Radeon graphics. No AMD display controller detected.'
     packages+=(steam "${game_libs[@]}" vulkan-tools)
@@ -99,6 +99,11 @@ if ! pacman -Qq ly >/dev/null 2>&1 && [[ ! -e $etc/ly/config.ini ]]; then fresh_
 # Only migrate byte-identical files from the original project.
 stamp=$(date +%Y%m%d-%H%M%S)-$$
 xdir=$etc/X11/xorg.conf.d
+hook=$etc/X11/xinit/xinitrc.d/90-i3-next.sh
+if [[ -L $hook || ( -e $hook && ! -f $hook ) ]] ||
+    { [[ -e $hook ]] && ! cmp -s xorg/90-i3-next.sh "$hook"; }; then
+    die "Preserving custom $hook. Move it aside or merge manually first."
+fi
 known_file() {
     local path=$1 digest
     [[ -f $path && ! -L $path ]] || return 1
@@ -164,6 +169,9 @@ seed htoprc htop/htoprc
 seed i3-portals.conf xdg-desktop-portal/i3-portals.conf
 run scripts/mime-defaults
 run xdg-user-dirs-update
+if [[ ! -x $hook ]]; then
+    run sudo install -Dm755 xorg/90-i3-next.sh "$hook"
+fi
 
 for name in "${snippets[@]}"; do
     dst=$xdir/$name

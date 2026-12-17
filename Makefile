@@ -4,7 +4,7 @@ check: lint
 	@tests/install
 	@tests/integrations
 
-SCRIPTS := install.sh $(wildcard scripts/*) $(filter-out %.c,$(wildcard tests/*))
+SCRIPTS := install.sh $(wildcard scripts/* xorg/*.sh) $(filter-out %.c,$(wildcard tests/*))
 lint:
 	@for file in $(SCRIPTS); do bash -n "$$file" || exit 1; done
 	@shellcheck -S warning $(SCRIPTS)

@@ -95,6 +95,9 @@ policy=$root/etc/pam.d/i3lock
 [[ ! -e $policy ]]
 [[ ! -e $HOME/installed && ! -e $HOME/.local && ! -L $HOME/.config/i3 ]]
 bash install.sh --yes > "$root/result"
+hook=$root/etc/X11/xinit/xinitrc.d/90-i3-next.sh
+[[ -x $hook ]]
+cmp xorg/90-i3-next.sh "$hook"
 scripts/lock-policy --check
 grep -Fxq "auth [success=ignore default=1] pam_succeed_if.so quiet user = $(id -un)" "$policy"
 grep -Fxq 'auth [success=done default=die] pam_unix.so' "$policy"
@@ -116,7 +119,7 @@ bash install.sh --gaming --dry-run > "$root/preview"
 grep -qw lib32-vulkan-radeon "$root/preview"
 cmp "$root/original" "$root/etc/pacman.conf"
 bash install.sh --gaming > "$root/result"
-for package in steam mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon lib32-libpulse vulkan-tools; do
+for package in steam mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon lib32-libpulse lib32-libxrandr lib32-libxcursor lib32-libxi vulkan-tools; do
     [[ " $(cat "$HOME/installed") " == *" $package "* ]]
 done
 repos=$(pacman-conf --config "$root/etc/pacman.conf" --repo-list)
@@ -149,6 +152,11 @@ if grep -q 'xf86-video-amdgpu\|amd-ucode' "$HOME/installed"; then exit 1; fi
 [[ $(<"$HOME/enabled") == ly@tty2.service ]]
 [[ $(<"$HOME/.config/htop/htoprc") == 'custom preference' ]]
 [[ $(find "$HOME/.config" -name 'i3.bak-*' | wc -l) == 1 ]]
+echo 'custom hook' > "$hook"
+if bash install.sh > "$root/result" 2>&1; then exit 1; fi
+grep -Fq "Preserving custom $hook" "$root/result"
+grep -Fxq 'custom hook' "$hook"
+cp xorg/90-i3-next.sh "$hook"
 echo custom > "$root/etc/X11/xorg.conf.d/40-libinput.conf"
 if bash install.sh > "$root/result" 2>&1; then exit 1; fi
 grep -q 'Preserving custom' "$root/result"

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Activation environments persist independently of the shell that started i3.
+set -eu
+export XDG_CURRENT_DESKTOP=i3 XDG_SESSION_DESKTOP=i3 DESKTOP_SESSION=i3 XDG_SESSION_TYPE=x11
+publish=(DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION XDG_SESSION_TYPE)
+clear=(WAYLAND_DISPLAY SWAYSOCK)
+for key in XAUTHORITY GDK_BACKEND QT_QPA_PLATFORM SDL_VIDEODRIVER SDL_VIDEO_DRIVER; do
+    if [[ -v $key ]]; then publish+=("$key")
+    else clear+=("$key"); fi
+done
+# Classic dbus-daemon can only replace values. Arch's user manager can unset them.
+dbus-update-activation-environment --systemd "${publish[@]}" WAYLAND_DISPLAY= SWAYSOCK=
+systemctl --user unset-environment "${clear[@]}"
