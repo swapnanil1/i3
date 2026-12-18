@@ -1,5 +1,6 @@
 .PHONY: check lint packages
 check: lint
+	@python3 -B productivity/test_desk.py
 	@tests/check
 	@tests/install
 	@tests/integrations

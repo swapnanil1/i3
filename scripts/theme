@@ -46,6 +46,7 @@ render() {
     [[ -s $stage/$2 ]]
 }
 render themes/templates/appearance.conf appearance.conf
+render themes/templates/desk.css desk.css
 render i3status/config status.conf
 render xterm/Xresources Xresources
 render rofi/config.rasi rofi.rasi
@@ -66,6 +67,7 @@ if $reload; then
     xrdb -nocpp -merge "$live/Xresources"
     xsetroot -solid "$ROOT_BG"
     i3-msg -q reload
+    "$base/scripts/desk" refresh || echo "Could not refresh productivity desktop" >&2
     dunstctl reload "$live/dunstrc"
     pid=$(cat "${XDG_RUNTIME_DIR:?}/i3-next-settings.pid" 2>/dev/null || :)
     if [[ $pid =~ ^[0-9]+$ && $(cat "/proc/$pid/comm" 2>/dev/null) == xsettingsd ]]; then

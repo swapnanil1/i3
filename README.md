@@ -89,6 +89,18 @@ The gaming install also includes `lib32-libxrandr`, `lib32-libxcursor` and `lib3
 
 From the running desktop, `./install.sh --doctor --gaming` checks the optional packages, looks for a 64-bit RADV device and checks the audio services and default devices. This cannot certify individual games, anti-cheat support, meeting audio or driver stability.
 
+## Productivity desktop
+
+With an X11 build of Eww, Python 3 and Zenity available, login starts a desktop behind your windows on monitor 0. The launcher looks for `~/.local/lib/i3-next/eww` first, then `eww` on PATH. Supply your own binary on a fresh install. The installer does not download or compile Eww.
+
+Press **Mod+N** to capture a task or sticky note, control the timer or open the data folder from any workspace. Switch to an empty workspace to see the desktop. Click a task checkbox to complete it, or click its text to edit, reorder or delete it. Click a sticky note to edit it, change its color or delete it. The month heading returns the calendar to today.
+
+Tasks live in `~/Documents/Productivity/Tasks.md` as Markdown checkboxes. Each sticky note has its own `Note-*.md` file. Changes in an editor refresh the desktop automatically. Notes show a preview of up to 360 characters. Keep private information off the visible desktop when sharing your screen.
+
+Focus sessions last 25 minutes, followed by a 5-minute break or a 15-minute break after every fourth completed session that day. Start each phase manually. The timer uses elapsed wall time including suspend. Reset restarts the current phase paused. Skip advances without credit. Session history and note colors live under `~/.local/state/i3-next/productivity`.
+
+Run `scripts/desk stop` to hide the widgets until the next login, or `scripts/desk start` to restore them. A running timer retains its deadline while stopped and delivers any overdue notification on restart. Use `scripts/desk refresh` after changing the widget layout. Palette changes refresh the widgets automatically.
+
 ## Workspaces
 
 | Number | New main windows |

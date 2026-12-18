@@ -40,6 +40,7 @@ assign [class="(?i)^(pavucontrol|org.pulseaudio.pavucontrol|seahorse|org.gnome.s
 # Dedicated shortcuts focus an existing window or launch the app.
 bindsym $mod+space exec --no-startup-id $menu -show drun
 bindsym $mod+Tab exec --no-startup-id $menu -show window
+bindsym $mod+n exec --no-startup-id $tools/desk menu
 bindsym $mod+b exec --no-startup-id $tools/focus-or-launch 1 '$browser' firefox
 bindsym $mod+i exec --no-startup-id $tools/focus-or-launch 2 '$editor' code
 bindsym $mod+e exec --no-startup-id $tools/focus-or-launch 4 '$files' thunar

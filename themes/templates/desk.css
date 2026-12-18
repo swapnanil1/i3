@@ -1,0 +1,26 @@
+* { all: unset; font-family: Inter; color: ${FG}; font-size: ${UI}pt; }
+.desk { background: ${ROOT_BG}; }
+.clock { font-size: 3.3em; font-weight: 800; color: ${ACCENT}; }
+.heading { font-size: 1.35em; font-weight: 700; }
+.card { background: ${BG}; padding: 18px; border-radius: 16px; }
+button { padding: 7px 9px; border-radius: 8px; }
+button:hover, .row:hover { background: ${SELECTION}; }
+.accent label { color: ${ACCENT}; font-weight: bold; }
+.primary { background: ${ACCENT}; }
+.primary label { color: ${BG}; font-weight: bold; }
+.primary:hover { background: ${CYAN}; }
+.dim, .dim label, .placeholder { color: ${DIM}; }
+.placeholder { padding: 24px 0; }
+.digits, .calendar { font-family: JetBrainsMono Nerd Font; }
+.digits { font-size: 2.4em; color: ${ACCENT}; font-weight: bold; }
+.calendar { font-size: 1.07em; }
+progressbar trough, progressbar progress { min-height: 6px; border-radius: 6px; background: ${ALT}; }
+progressbar progress { background: ${GREEN}; }
+.note { background: ${ALT}; padding: 14px; border-left: 4px solid; }
+.gold { border-color: ${YELLOW}; }
+.mint { border-color: ${GREEN}; }
+.blue { border-color: ${BLUE}; }
+.pink { border-color: ${MAGENTA}; }
+scrollbar slider { background: ${SELECTION}; min-width: 4px; }
+.checkbox label { color: ${ACCENT}; font-family: JetBrainsMono Nerd Font; font-size: 1.2em; }
+.row button { padding: 4px 6px; }

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -eu
+base=$HOME/.config/i3-next
+state=$HOME/.local/state/i3-next
+config=$state/desk
+bin=$HOME/.local/lib/i3-next/eww
+if [[ ! -x $bin ]]; then bin=$(command -v eww || :); fi
+if [[ -z $bin ]] || ! command -v python3 >/dev/null || ! command -v zenity >/dev/null; then
+    if [[ $1 == menu ]]; then notify-send 'Productivity desktop' 'Requires X11 Eww, Python 3 and Zenity.'; fi
+    exit 0
+fi
+case $1 in
+    start|refresh|stop) ;;
+    *) exec setsid -f python3 "$base/productivity/desk.py" "$@" </dev/null >/dev/null 2>&1 ;;
+esac
+umask 077
+mkdir -p "$config"
+exec 8>"$state/desk.lock"
+flock 8
+eww=("$bin" -c "$config")
+if [[ $1 == refresh && ! -f $config/eww.yuck ]]; then exit 0; fi
+if "${eww[@]}" ping >/dev/null 2>&1; then
+    if [[ $1 == start ]]; then exit 0; fi
+    "${eww[@]}" kill
+    sleep .3
+elif [[ $1 == refresh ]]; then
+    exit 0
+fi
+if [[ $1 == stop ]]; then exit 0; fi
+cp "$base/productivity/eww.yuck" "$config/eww.yuck"
+cp "$state/current/desk.css" "$config/eww.css"
+"${eww[@]}" open i3-productivity 8>&- 9>&-
+python3 "$base/productivity/lower.py" || { "${eww[@]}" kill; exit 1; }

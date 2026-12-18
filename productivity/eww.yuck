@@ -1,0 +1,61 @@
+(deflisten board :initial '{"tasks":[],"notes":[],"done":0,"total":0,"title":"","days":"","date":"","clock":""}'
+  "exec python3 ~/.config/i3-next/productivity/desk.py listen board")
+(deflisten pomo :initial '{"phase":"Focus","clock":"25:00","running":false,"count":0,"progress":0}'
+  "exec python3 ~/.config/i3-next/productivity/desk.py listen timer")
+(defwidget tasks []
+  (box :orientation "v" :class "card" :space-evenly false :spacing 12
+    (box :space-evenly false
+      (label :class "heading" :halign "start" :hexpand true :text "Tasks")
+      (label :class "dim" :text "${board.done} / ${board.total}   ")
+      (button :class "accent" :onclick "~/.config/i3-next/scripts/desk add" "+ Add"))
+    (progress :value {board.total == 0 ? 0 : 100 * board.done / board.total})
+    (scroll :vexpand true :hscroll false
+      (box :orientation "v" :space-evenly false :spacing 2
+        (label :visible {board.total == 0} :class "placeholder" :text "Add a task to get started.")
+        (for task in {board.tasks}
+          (box :space-evenly false :class "row"
+            (button :valign "start" :class "checkbox" :onclick "~/.config/i3-next/scripts/desk toggle ${task.id}" {task.done ? "☑" : "☐"})
+            (button :hexpand true :onclick "~/.config/i3-next/scripts/desk options ${task.id}"
+              (label :halign "start" :class {task.done ? "dim" : "text"} :wrap true :xalign 0 :show-truncated false :text {task.text}))
+            (button :valign "start" :onclick "~/.config/i3-next/scripts/desk options ${task.id}" "⋯")))))))
+(defwidget focus []
+  (box :orientation "v" :class "card" :space-evenly false :spacing 10
+    (box :space-evenly false
+      (label :class "heading" :halign "start" :hexpand true :text {pomo.phase})
+      (label :class "dim" :text "${pomo.count} today"))
+    (label :class "digits" :text {pomo.clock})
+    (progress :valign "center" :value {pomo.progress})
+    (box :spacing 6
+      (button :class "primary" :onclick "~/.config/i3-next/scripts/desk timer" {pomo.running ? "Pause" : "Start"})
+      (button :onclick "~/.config/i3-next/scripts/desk reset" "Reset")
+      (button :onclick "~/.config/i3-next/scripts/desk skip" "Skip"))))
+(defwidget calendar-card []
+  (box :orientation "v" :class "card" :space-evenly false :spacing 10
+    (box :space-evenly false
+      (button :onclick "~/.config/i3-next/scripts/desk month -1" "‹")
+      (button :hexpand true :onclick "~/.config/i3-next/scripts/desk month today" {board.title})
+      (button :onclick "~/.config/i3-next/scripts/desk month 1" "›"))
+    (label :class "calendar" :markup {board.days} :show-truncated false)))
+(defwidget notes []
+  (box :orientation "v" :class "card" :space-evenly false :spacing 12
+    (box :space-evenly false
+      (label :class "heading" :hexpand true :halign "start" :text "Sticky notes")
+      (button :class "accent" :onclick "~/.config/i3-next/scripts/desk note" "+ New"))
+    (scroll :vexpand true :hscroll false
+      (box :orientation "v" :space-evenly false :spacing 10
+        (label :class "placeholder" :visible {arraylength(board.notes) == 0} :text "Pin an idea or reminder.")
+        (for note in {board.notes}
+          (button :class "note ${note.tone}" :onclick "~/.config/i3-next/scripts/desk note ${note.id}"
+            (label :halign "start" :wrap true :xalign 0 :show-truncated false :text {note.text})))))))
+(defwindow i3-productivity
+  :monitor 0 :stacking "bg" :wm-ignore true :windowtype "desktop"
+  :geometry (geometry :anchor "center" :width "88%" :height "1px" :y "18px")
+  (box :orientation "v" :space-evenly false :spacing 20 :class "desk"
+    (box :space-evenly false :spacing 20
+      (label :class "clock" :text {board.clock})
+      (label :class "heading" :text {board.date} :hexpand true :halign "start")
+      (button :valign "center" :class "dim" :onclick "~/.config/i3-next/scripts/desk menu" "Mod + N    Quick capture"))
+    (box :spacing 18
+      (tasks)
+      (box :orientation "v" :spacing 16 :space-evenly false (focus) (calendar-card))
+      (notes))))
