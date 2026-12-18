@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Follow a manually moved window. Only use the default workspace on a cold launch.
+set -eu
+workspace=$1
+class=$2
+app=$3
+if i3-msg -q "[class=\"$class\" window_type=\"normal\"] focus" 2>/dev/null; then
+    exit 0
+fi
+if ! command -v "$app" >/dev/null; then
+    notify-send 'Application unavailable' "Could not find $app in PATH."
+    exit 1
+fi
+i3-msg -q "workspace number $workspace"
+exec "$app"

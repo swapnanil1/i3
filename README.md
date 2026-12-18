@@ -50,7 +50,7 @@ The installer runs a full Arch upgrade with `pacman -Syu --needed`. It enables L
 
 If tray icons go missing, run `./install.sh --doctor` inside i3. If the StatusNotifier host check fails, run `~/.config/i3-next/scripts/tray` to start the bridge again, then reopen any affected apps. An app must provide its own tray icon. AppIndicator support is partial. Use Mod+Tab to find open windows.
 
-The installer creates `~/.config/i3-mimeapps.list` once. It skips types with existing personal defaults or removals and leaves an existing i3 list untouched. Edit this file for later i3-specific changes. Shared MIME lists stay intact. The desktop-specific list applies when the session identifies itself as i3. Mod+B always opens Firefox.
+The installer creates `~/.config/i3-mimeapps.list` once. It skips types with existing personal defaults or removals and leaves an existing i3 list untouched. Edit this file for later i3-specific changes. Shared MIME lists stay intact. The desktop-specific list applies when the session identifies itself as i3. Mod+B focuses Firefox or starts it.
 
 Run `./install.sh --doctor` inside i3 to check Ly's PAM configuration, the login keyring state observed during startup and the current login and default collection states. The probe only reads Secret Service metadata. It never requests passwords, retrieves entries or unlocks collections. An unlocked startup observation cannot prove which program unlocked the collection. If the login keyring stays locked, check it in Seahorse. Automatic unlocking normally needs a password-based Ly login and matching login and keyring passwords.
 
@@ -83,11 +83,30 @@ Open [the local sharing check](docs/share-check.html) from disk in Firefox with 
 
 For a Radeon PC, run `./install.sh --gaming` instead of the normal install command. Preview with `./install.sh --gaming --dry-run`. This adds [Steam](https://archlinux.org/packages/multilib/x86_64/steam/), 32-bit Mesa, RADV and PulseAudio client libraries, and Vulkan tools. If multilib is missing, the installer backs up `/etc/pacman.conf` and appends the system-wide Arch multilib repository using the existing mirror list. The change persists across normal installs. Leave multilib enabled while using those packages so they receive updates.
 
-Steam manages [Proton](https://github.com/ValveSoftware/Proton). Start with the game's default settings. Use **Mod+Shift+F** to float a windowed game that expects a fixed size. **Mod+F** toggles i3 fullscreen. Setup adds no launch overrides or background gaming services. The idle lock remains active unless the application inhibits it.
+Steam manages [Proton](https://github.com/ValveSoftware/Proton). Start with the game's default settings. Use **Mod+Shift+Space** to float a windowed game that expects a fixed size. **Mod+F** toggles i3 fullscreen. Setup adds no launch overrides or background gaming services. The idle lock remains active unless the application inhibits it.
 
 The gaming install also includes `lib32-libxrandr`, `lib32-libxcursor` and `lib32-libxi` for older 32-bit programs using the system X11 libraries. Steam supplies its own [runtime libraries](https://github.com/ValveSoftware/steam-runtime) for many games. [Valve's anti-cheat documentation](https://partner.steamgames.com/doc/steamhardware/proton) explains why Easy Anti-Cheat and BattlEye support still depends on each game publisher.
 
 From the running desktop, `./install.sh --doctor --gaming` checks the optional packages, looks for a 64-bit RADV device and checks the audio services and default devices. This cannot certify individual games, anti-cheat support, meeting audio or driver stability.
+
+## Workspaces
+
+| Number | New main windows |
+|---|---|
+| 1 | Web browsers including Firefox, Brave and Chromium |
+| 2 | VS Code, Code OSS, VSCodium and JetBrains IDEs |
+| 3 | Dedicated terminals opened with Mod+Shift+Enter |
+| 4 | Thunar and Xarchiver |
+| 5 | Chat and meetings including Discord, Signal, Slack and Zoom |
+| 6 | Steam, games with steam_app IDs, Lutris and Heroic |
+| 7 | Media players including mpv, VLC and Spotify |
+| 8 | Documents including Zathura and LibreOffice |
+| 9 | Utilities including volume, keyring and network settings |
+| 10 | Spare workspace for manual use |
+
+The rules in `i3/config` match specific X11 classes. Unmatched apps and ordinary terminals open where you are. Rofi and background launches can put a window on another workspace without switching to it. Use Mod+Tab to find it. Click to focus a window or use the keyboard.
+
+Mod+B, I, E and G follow an existing app window even after you move it. If none exists, they switch to its workspace and launch it. Code and Steam are optional.
 
 ## Keys
 
@@ -100,11 +119,14 @@ If another command resets the left Alt/Win swap, press **Win+Shift+R** to restar
 | Add Shift to either group | Move the window |
 | Mod + 1–0 / Shift + 1–0 with Mod | Select workspace / send window |
 | Mod + Escape / U | Previous workspace / latest urgent window |
-| Mod + B / Return / E | Firefox on 1 / XTerm or Thunar on 2 |
+| Mod + B / I / E / G | Firefox / Code / Thunar / Steam |
+| Mod + Enter / Shift+Enter | XTerm here / new XTerm on 3 |
 | Mod + Space / Tab | Applications / open windows |
-| Mod + F / Shift+F | Fullscreen / floating |
-| Mod + Z / X | Toggle split / tabbed layout |
-| Mod + Ctrl + arrows | Shrink left/up or grow right/down |
+| Mod + F / Shift+Space | Fullscreen / floating |
+| Mod + H / V / P | Split horizontally / vertically / focus parent |
+| Mod + Z / X / T | Toggle split / tabs / stacking |
+| Mod + Shift+Minus / Minus | Send to scratchpad / show scratchpad |
+| Mod + R, then A/D or W/S | Shrink/grow width or height. Exit with Enter, Escape or Mod+R. |
 | Mod + Shift + Q / C / R | Close window / reload / restart i3 |
 | Mod + Shift + T / X / E | Palette / lock / session menu |
 | Ctrl + Shift + Escape or Mod + Shift + Escape | Floating htop |

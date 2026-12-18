@@ -9,6 +9,8 @@ include ~/.local/state/i3-next/current/appearance.conf
 default_border pixel 2
 default_floating_border pixel 2
 floating_modifier $mod
+focus_follows_mouse no
+mouse_warping none
 focus_on_window_activation urgent
 for_window [instance="^i3-monitor$"] floating enable, resize set 980 600, move position center
 # Login only. Restarting i3 must not reconfigure the monitor.
@@ -16,12 +18,33 @@ exec --no-startup-id ~/.config/i3-next/scripts/session-start
 # Restore the swap on login and restart without rerunning session setup.
 exec_always --no-startup-id $swap
 
-# Launchers. Explicit workspace changes only, no app assignment rules.
+# Place new main windows without following background launches.
+# Terminals stay local unless Shift+Return explicitly selects workspace 3.
+set $browser (?i)^firefox$
+set $editor (?i)^(code|code-oss|code - oss|codium|vscodium)$
+set $files (?i)^thunar$
+set $steam (?i)^steam$
+assign [class="$browser" window_type="normal"] number 1
+assign [class="(?i)^(brave-browser|chromium|google-chrome|firefox-esr)$" window_type="normal"] number 1
+assign [class="$editor" window_type="normal"] number 2
+assign [class="(?i)^jetbrains-.*" window_type="normal"] number 2
+assign [class="$files" window_type="normal"] number 4
+assign [class="(?i)^xarchiver$" window_type="normal"] number 4
+assign [class="(?i)^(discord|vesktop|signal|telegramdesktop|org.telegram.desktop|slack|zoom)$" window_type="normal"] number 5
+assign [class="$steam" window_type="normal"] number 6
+assign [class="(?i)^(steam_app_[0-9]+|lutris|heroic)$" window_type="normal"] number 6
+assign [class="(?i)^(mpv|vlc|spotify|rhythmbox)$" window_type="normal"] number 7
+assign [class="(?i)^(zathura|org.pwmt.zathura|evince|libreoffice.*|soffice)$" window_type="normal"] number 8
+assign [class="(?i)^(pavucontrol|org.pulseaudio.pavucontrol|seahorse|org.gnome.seahorse|blueman-manager|nm-connection-editor)$" window_type="normal"] number 9
+
+# Dedicated shortcuts focus an existing window or launch the app.
 bindsym $mod+space exec --no-startup-id $menu -show drun
 bindsym $mod+Tab exec --no-startup-id $menu -show window
-bindsym $mod+b workspace number 1, exec --no-startup-id firefox
-bindsym $mod+Return workspace number 2, exec --no-startup-id xterm
-bindsym $mod+e workspace number 2, exec --no-startup-id thunar
+bindsym $mod+b exec --no-startup-id $tools/focus-or-launch 1 '$browser' firefox
+bindsym $mod+i exec --no-startup-id $tools/focus-or-launch 2 '$editor' code
+bindsym $mod+e exec --no-startup-id $tools/focus-or-launch 4 '$files' thunar
+bindsym $mod+g exec --no-startup-id $tools/focus-or-launch 6 '$steam' steam
+bindsym $mod+Return exec --no-startup-id xterm
 
 # Recovery shortcuts leave fullscreen on this workspace first.
 bindsym $mod+Ctrl+Return fullscreen disable, exec --no-startup-id xterm
@@ -53,13 +76,25 @@ bindsym $mod+Shift+l move up
 bindsym $mod+Shift+semicolon move right
 bindsym $mod+u [urgent=latest] focus
 bindsym $mod+f fullscreen toggle
-bindsym $mod+Shift+f floating toggle
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+p focus parent
+bindsym $mod+t layout stacking
+bindsym $mod+Shift+minus move scratchpad
+bindsym $mod+minus scratchpad show
 bindsym $mod+z layout toggle split
 bindsym $mod+x layout tabbed
-bindsym $mod+Ctrl+Left resize shrink width 10 px or 10 ppt
-bindsym $mod+Ctrl+Right resize grow width 10 px or 10 ppt
-bindsym $mod+Ctrl+Up resize shrink height 10 px or 10 ppt
-bindsym $mod+Ctrl+Down resize grow height 10 px or 10 ppt
+bindsym $mod+r mode "resize"
+mode "resize" {
+    bindsym a resize shrink width 10 px or 10 ppt
+    bindsym d resize grow width 10 px or 10 ppt
+    bindsym w resize shrink height 10 px or 10 ppt
+    bindsym s resize grow height 10 px or 10 ppt
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym $mod+r mode "default"
+}
 
 # Workspaces
 bindsym $mod+Escape workspace back_and_forth
@@ -69,6 +104,7 @@ bindsym $mod+2 workspace number 2
 bindsym $mod+Shift+2 move container to workspace number 2
 bindsym $mod+3 workspace number 3
 bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+Return workspace number 3, exec --no-startup-id xterm
 bindsym $mod+4 workspace number 4
 bindsym $mod+Shift+4 move container to workspace number 4
 bindsym $mod+5 workspace number 5

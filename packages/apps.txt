@@ -12,6 +12,8 @@ ristretto
 zathura
 zathura-pdf-poppler
 mpv
+vlc
+vlc-plugin-ffmpeg
 xfce4-screenshooter
 xarchiver
 zip
