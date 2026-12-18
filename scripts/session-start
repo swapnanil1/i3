@@ -8,7 +8,6 @@ live=$HOME/.local/state/i3-next/current
 "$tools/display"
 xrdb -nocpp -merge "$live/Xresources"
 xsetroot -solid "$(cat "$live/root")"
-setxkbmap -option altwin:swap_lalt_lwin
 xsettingsd -c "$live/xsettings" &
 echo $! > "${XDG_RUNTIME_DIR:?}/i3-next-settings.pid"
 dunst -config "$live/dunstrc" &

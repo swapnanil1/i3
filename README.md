@@ -91,6 +91,8 @@ From the running desktop, `./install.sh --doctor --gaming` checks the optional p
 
 ## Keys
 
+If another command resets the left Alt/Win swap, press **Win+Shift+R** to restart i3 or **Win+Shift+C** to reload the config. Both shortcuts restore the swap. Once restored, use **left Alt** as Mod again.
+
 | Keys | Action |
 |---|---|
 | Mod + W A S D | Focus up, left, down, right |
@@ -110,6 +112,8 @@ From the running desktop, `./install.sh --doctor --gaming` checks the optional p
 | Mod + C or Print / Mod + Ctrl + C / Shift + Print | Capture region / focused window / full screen |
 | Mod + Ctrl + W / S / X | Raise volume / lower / mute |
 | Audio and media keys | Speaker volume, microphone mute, playback |
+
+On a fresh install, right-click a folder or the background in Thunar and choose **Open Terminal Here** to launch XTerm in that directory. The installer preserves existing `~/.config/Thunar/uca.xml` files.
 
 XTerm uses Ctrl+Shift+C/V for the clipboard, Shift+Insert for primary selection and Ctrl+plus/minus/0 for font sizing. The default is 13 pt JetBrainsMono Nerd Font with 10 px padding. The desktop locks after 10 idle minutes and on suspend via xss-lock. DPMS turns the display off after 15 idle minutes on supported hardware.
 

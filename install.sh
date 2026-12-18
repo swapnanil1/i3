@@ -164,6 +164,7 @@ seed() {
     if [[ ! -e $target && ! -L $target ]]; then run install -Dm644 "seeds/$1" "$target"; fi
 }
 seed thunar.xml xfce4/xfconf/xfce-perchannel-xml/thunar.xml
+seed uca.xml Thunar/uca.xml
 seed zathurarc zathura/zathurarc
 seed htoprc htop/htoprc
 seed i3-portals.conf xdg-desktop-portal/i3-portals.conf

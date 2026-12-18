@@ -111,6 +111,8 @@ grep -qw snixembed "$HOME/installed"
 if grep -Eq 'steam|lib32-' "$HOME/installed"; then exit 1; fi
 cmp "$root/original" "$root/etc/pacman.conf"
 cmp seeds/i3-mimeapps.list "$HOME/.config/i3-mimeapps.list"
+cmp seeds/uca.xml "$HOME/.config/Thunar/uca.xml"
+echo "<actions/>" > "$HOME/.config/Thunar/uca.xml"
 if grep -Eq 'blueman|bluez|network-manager-applet|nm-connection-editor' "$HOME/installed"; then exit 1; fi
 [[ ! -e $HOME/bluetooth ]]
 cmp xorg/20-amdgpu.conf "$root/etc/X11/xorg.conf.d/20-amdgpu.conf"
@@ -128,6 +130,7 @@ grep -qx multilib <<< "$repos"
 bash install.sh --gaming > "$root/result"
 cmp "$root/original" "$root"/etc/pacman.conf.bak-*
 [[ $(grep -cx '\[multilib\]' "$root/etc/pacman.conf") == 1 ]]
+grep -Fxq "<actions/>" "$HOME/.config/Thunar/uca.xml"
 echo 'Optional Steam packages, multilib backup and repeat install passed'
 echo 'custom preference' > "$HOME/.config/htop/htoprc"
 echo 0x8086 > "$root/sys/bus/pci/devices/gpu/vendor"

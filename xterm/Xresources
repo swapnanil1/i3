@@ -44,7 +44,10 @@ XTerm*color12: ${BLUE}
 XTerm*color13: ${MAGENTA}
 XTerm*color14: ${CYAN}
 XTerm*color15: ${FG}
+! Keep extending a left-button selection when the wheel releases.
 XTerm*VT100.translations: #override \
+    Button1 <Btn4Up>: start-extend() \n\
+    Button1 <Btn5Up>: start-extend() \n\
     Ctrl Shift <Key>C: copy-selection(CLIPBOARD) \n\
     Ctrl Shift <Key>V: insert-selection(CLIPBOARD) \n\
     Shift <Key>Insert: insert-selection(PRIMARY) \n\

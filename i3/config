@@ -1,6 +1,7 @@
 # i3 config file (v4)
 # Left Alt acts as Mod. Right Super still works.
 set $mod Mod4
+set $swap setxkbmap -option altwin:swap_lalt_lwin
 set $tools ~/.config/i3-next/scripts
 set $menu rofi -config ~/.local/state/i3-next/current/rofi.rasi
 include ~/.local/state/i3-next/current/appearance.conf
@@ -12,6 +13,8 @@ focus_on_window_activation urgent
 for_window [instance="^i3-monitor$"] floating enable, resize set 980 600, move position center
 # Login only. Restarting i3 must not reconfigure the monitor.
 exec --no-startup-id ~/.config/i3-next/scripts/session-start
+# Restore the swap on login and restart without rerunning session setup.
+exec_always --no-startup-id $swap
 
 # Launchers. Explicit workspace changes only, no app assignment rules.
 bindsym $mod+space exec --no-startup-id $menu -show drun
@@ -25,7 +28,7 @@ bindsym $mod+Ctrl+Return fullscreen disable, exec --no-startup-id xterm
 bindsym $mod+Shift+Escape fullscreen disable, exec --no-startup-id xterm -name i3-monitor -T Processes -e htop
 bindsym Ctrl+Shift+Escape fullscreen disable, exec --no-startup-id xterm -name i3-monitor -T Processes -e htop
 bindsym $mod+Shift+q kill
-bindsym $mod+Shift+c reload
+bindsym $mod+Shift+c exec --no-startup-id $swap, reload
 bindsym $mod+Shift+r restart
 bindsym $mod+Shift+x exec --no-startup-id $tools/power lock
 bindsym $mod+Shift+e exec --no-startup-id $tools/power

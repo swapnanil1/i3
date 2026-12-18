@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+  <action>
+    <icon>utilities-terminal</icon>
+    <name>Open Terminal Here</name>
+    <unique-id>i3-next-terminal</unique-id>
+    <command>sh -c 'cd "$1" &amp;&amp; exec xterm' sh %f</command>
+    <description>Open XTerm in this folder</description>
+    <patterns>*</patterns>
+    <directories/>
+  </action>
+</actions>

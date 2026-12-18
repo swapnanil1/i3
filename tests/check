@@ -41,7 +41,8 @@ echo 'Palettes, contrast, native config checks and invalid theme preservation pa
 
 awk '$1=="bindsym"{key=($2=="--release"?$3:$2); if (keys[key]++) exit 1}
 END {if(!keys["Ctrl+Shift+Escape"] || !keys["$mod+Ctrl+Return"] || !keys["$mod+Shift+Escape"]) exit 1}' i3/config
-if grep -E '(^mode |exec_always|picom|gamemode|^xrandr)' i3/config packages/*.txt; then exit 1; fi
+if grep -E '(^mode |picom|gamemode|^xrandr)' i3/config packages/*.txt; then exit 1; fi
+[[ $(grep '^exec_always' i3/config) == 'exec_always --no-startup-id $swap' ]]
 echo 'Shortcut and startup checks passed'
 
 cat > "$work/xrandr" <<'MOCK'
