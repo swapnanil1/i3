@@ -14,7 +14,7 @@ zathura-pdf-poppler
 mpv
 vlc
 vlc-plugin-ffmpeg
-xfce4-screenshooter
+flameshot
 xarchiver
 zip
 unzip

@@ -42,10 +42,20 @@ echo 'Palettes, contrast, native config checks and invalid theme preservation pa
 awk '$1=="mode" {scope=$2}
 $1=="}" {scope=""}
 $1=="bindsym"{key=($2=="--release"?$3:$2); if (keys[scope key]++) exit 1}
-END {if(!keys["Ctrl+Shift+Escape"] || !keys["$mod+Ctrl+Return"] || !keys["$mod+Shift+Escape"]) exit 1}' i3/config
+END {if(!keys["$mod+Return"] || !keys["$mod+space"] || !keys["$mod+Shift+e"]) exit 1}' i3/config
 [[ $(grep '^mode ' i3/config) == 'mode "resize" {' ]]
 if grep -E '(picom|gamemode|^xrandr)' i3/config packages/*.txt; then exit 1; fi
 [[ $(grep '^exec_always' i3/config) == 'exec_always --no-startup-id $swap' ]]
+if grep -E '^[[:space:]]*assign |focus-or-launch|workspace.*exec |exec .*workspace' i3/config; then exit 1; fi
+for pair in a:left w:up s:down d:right; do
+    key=${pair%:*}
+    direction=${pair#*:}
+    grep -Fxq "bindsym \$mod+$key focus $direction" i3/config
+    grep -Fxq "bindsym \$mod+Shift+$key move $direction" i3/config
+    grep -q "^    bindsym $key resize " i3/config
+done
+grep -Fxq 'bindsym $mod+e layout toggle split' i3/config
+grep -Fxq 'bindsym $mod+Ctrl+space focus mode_toggle' i3/config
 echo 'Shortcut and startup checks passed'
 
 cat > "$work/xrandr" <<'MOCK'
@@ -65,3 +75,24 @@ rate '60.00*+ 120.00' ''
 rate '60.00* 144.00' '' '  2560x1440  60.00+'
 rate '60.00*+ 144.00' '' 'HDMI-A-0 connected 1920x1080+1920+0'
 echo 'Refresh selection and preservation checks passed'
+
+grep -Fq 'memory_used_method = "memavailable"' "$live/status.conf"
+grep -Fq 'format = "RAM %used"' "$live/status.conf"
+if grep -qi swap "$live/status.conf"; then exit 1; fi
+python3 -B i3status/test_bar.py
+
+# Check the picker arguments without capturing the desktop.
+cat > "$work/i3-msg" <<'MOCK'
+#!/bin/bash
+echo "$TREE"
+MOCK
+cat > "$work/flameshot" <<'MOCK'
+#!/bin/bash
+echo "$*"
+MOCK
+chmod +x "$work/i3-msg" "$work/flameshot"
+export TREE='{"focused":false,"nodes":[],"floating_nodes":[{"focused":true,"window":12,"rect":{"width":900,"height":600,"x":15,"y":45}}]}'
+[[ $(python3 i3/capture.py) == 'gui --region 900x600+15+45' ]]
+export TREE='{"focused":true,"nodes":[],"floating_nodes":[]}'
+[[ $(python3 i3/capture.py) == gui ]]
+echo 'Flameshot window selection and empty workspace fallback passed'

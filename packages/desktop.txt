@@ -8,6 +8,10 @@ rofi
 dunst
 libnotify
 htop
+python
+python-gobject
+python-xlib
+zenity
 playerctl
 xsettingsd
 adw-gtk-theme

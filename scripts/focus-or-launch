@@ -4,6 +4,10 @@ set -eu
 workspace=$1
 class=$2
 app=$3
+if [[ $app == brave ]] && ! command -v brave >/dev/null; then
+    app=firefox
+    class='(?i)^firefox$'
+fi
 if i3-msg -q "[class=\"$class\" window_type=\"normal\"] focus" 2>/dev/null; then
     exit 0
 fi

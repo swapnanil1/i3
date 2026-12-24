@@ -61,32 +61,34 @@ active_window() {
 in_mode() {
     [[ $(i3-msg -t get_binding_state) == *"$1"* ]]
 }
+xdotool mousemove 5 5
+xdotool key super+5
+retry on_workspace 5
 i3-msg -q "exec --no-startup-id thunar"
-retry xdotool search --class '^Thunar$'
-retry on_workspace 1
-xdotool key super+e
 retry xdotool search --onlyvisible --class '^Thunar$'
-retry on_workspace 4
+retry on_workspace 5
 files=$(xdotool getactivewindow)
-xdotool key super+shift+5
-xdotool key super+e
-retry on_workspace 5
-retry active_window "$files"
-i3-msg -q kill
-retry on_workspace 5
-xdotool key super+e
-retry on_workspace 4
-retry xdotool search --onlyvisible --class '^Thunar$'
 xdotool key super+Return
 retry xdotool search --onlyvisible --class '^XTerm$'
-retry on_workspace 4
-xdotool key super+shift+Return
-retry on_workspace 3
-retry xdotool search --onlyvisible --class '^XTerm$'
+retry on_workspace 5
+terminal=$(xdotool getactivewindow)
+xdotool key super+a
+retry active_window "$files"
+xdotool key super+d
+retry active_window "$terminal"
 xdotool key super+r
 retry in_mode resize
-xdotool key Escape
+xdotool key a Escape
 retry in_mode default
+xdotool key super+shift+1
+retry on_workspace 5
+retry active_window "$files"
+xdotool key super+1
+retry active_window "$terminal"
+xdotool key super+Escape
+retry on_workspace 5
+xdotool key super+1
+retry on_workspace 1
 if scripts/tray --check; then
     echo 'Unexpected tray host on the private session bus' >&2
     exit 1
@@ -117,22 +119,18 @@ if [[ ${I3_TEST_SDL:-} == 1 ]]; then
     }
     i3-msg -q '[instance="^fullscreen-test$"] fullscreen enable'
     retry fullscreen
-fi
-xdotool key ctrl+shift+Escape
-retry xdotool search --onlyvisible --name '^Processes$'
-if [[ ${I3_TEST_SDL:-} == 1 ]]; then
-    if fullscreen; then echo 'Recovery shortcut left the client fullscreen' >&2; exit 1; fi
+    xdotool key super+f
+    windowed() { ! fullscreen; }
+    retry windowed
     kill "$client"
     wait "$client" || :
-    echo 'Fullscreen recovery shortcut passed'
+    echo 'Fullscreen toggle passed'
 fi
-xdotool key super+ctrl+Return
-retry xdotool search --onlyvisible --classname '^xterm$'
 xdotool key super+space
 retry xdotool search --onlyvisible --name 'rofi - Apps'
 xdotool key Escape
 sleep .2
-xdotool key super+shift+t
+scripts/theme &
 retry xdotool search --onlyvisible --name 'rofi - Palette'
 xdotool key Down Return
 retry grep -qx 'gruvbox standard' "$live/choice"

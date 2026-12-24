@@ -50,6 +50,10 @@ hardware() {
         if [[ $(<"$card/class") == 0x03* && $(<"$card/vendor") == 0x1002 ]]; then amd=true; fi
     done
     mapfile -t packages < <(grep -hvE '^[[:space:]]*(#|$)' packages/*.txt)
+    # CachyOS ships Brave. Plain Arch may only have a locally installed copy.
+    if pacman -Si brave-bin >/dev/null 2>&1; then
+        packages+=(brave-bin)
+    fi
     bluetooth=false
     if has_bluetooth "$sys"; then
         bluetooth=true
