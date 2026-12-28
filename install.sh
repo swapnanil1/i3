@@ -146,9 +146,42 @@ if $gaming; then
         run sudo sed -i".bak-$stamp" -e "\$a\\[multilib]\nInclude = $mirrors" "$conf"
     fi
 fi
-args=(-Syu --needed)
-if $yes; then args+=(--noconfirm); fi
-run sudo pacman "${args[@]}" "${packages[@]}"
+confirm=()
+if $yes; then confirm+=(--noconfirm); fi
+run sudo pacman -Syu --needed "${confirm[@]}" "${packages[@]}"
+
+# Build Eww v0.6.0 as the desktop user. Keep the runtime libraries installed.
+if ! scripts/desk --check; then
+    tools=(gcc pkgconf git)
+    if ! cargo --version >/dev/null 2>&1; then tools+=(rust); fi
+    missing=()
+    for pkg in "${tools[@]}"; do
+        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then missing+=("$pkg"); fi
+    done
+    if (( ${#missing[@]} )); then
+        run sudo pacman -S --needed --asdeps "${confirm[@]}" "${missing[@]}"
+    fi
+    (
+        src='<temporary-directory>'
+        if ! $dry; then
+            src=$(mktemp -d)
+            trap 'rm -rf -- "$src"' EXIT
+        fi
+        run git clone --depth 1 --branch v0.6.0 https://github.com/elkowar/eww "$src"
+        run git -C "$src" checkout --detach d87c2fdbfdc012e76d229e4e9ea3325bc0f23e89
+        # Rust 1.80+ cannot infer a boxed slice type in the release's time 0.3.34.
+        # Qualify the version because Eww also depends on time 0.1.
+        run cargo update --manifest-path "$src/Cargo.toml" -p time@0.3.34 --precise 0.3.36
+        run cargo build --manifest-path "$src/Cargo.toml" --target-dir "$src/target" \
+            --release --locked -p eww --no-default-features --features x11
+        run install -Dm755 "$src/target/release/eww" "$HOME/.local/lib/i3-next/bin/eww"
+    )
+    # Never recursively remove dependencies or target pre-existing tools.
+    if (( ${#missing[@]} )); then
+        run sudo pacman -Ru "${confirm[@]}" "${missing[@]}" ||
+            echo 'Could not remove unused Eww build tools. Continuing setup.' >&2
+    fi
+fi
 if $dry; then scripts/lock-policy --dry-run
 else scripts/lock-policy --install; fi
 run scripts/theme --prepare

@@ -1,4 +1,7 @@
 i3-wm
+autotiling
+gtk3
+libdbusmenu-gtk3
 i3status
 snixembed
 i3lock

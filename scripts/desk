@@ -4,7 +4,9 @@ base=$HOME/.config/i3-next
 state=$HOME/.local/state/i3-next
 config=$state/desk
 bin=$HOME/.local/lib/i3-next/eww
+if [[ ! -x $bin ]]; then bin=$HOME/.local/lib/i3-next/bin/eww; fi
 if [[ ! -x $bin ]]; then bin=$(command -v eww || :); fi
+if [[ $1 == --check ]]; then [[ -x $bin ]]; exit; fi
 if [[ -z $bin ]] || ! command -v python3 >/dev/null || ! command -v zenity >/dev/null; then
     if [[ $1 == menu ]]; then notify-send 'Productivity desktop' 'Requires X11 Eww, Python 3 and Zenity.'; fi
     exit 0

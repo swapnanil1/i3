@@ -91,7 +91,7 @@ From the running desktop, `./install.sh --doctor --gaming` checks the optional p
 
 ## Productivity desktop
 
-With an X11 build of Eww, Python 3 and Zenity available, login starts a desktop behind your windows on monitor 0. The launcher looks for `~/.local/lib/i3-next/eww` first, then `eww` on PATH. Supply your own binary on a fresh install. The installer does not download or compile Eww.
+Login starts the widgets behind your windows on monitor 0. Setup looks for an existing X11 Eww executable at `~/.local/lib/i3-next/eww`, `~/.local/lib/i3-next/bin/eww` or on PATH. If none is found, it uses Cargo as your user to compile the [Eww v0.6.0 release commit](https://github.com/elkowar/eww/commit/d87c2fdbfdc012e76d229e4e9ea3325bc0f23e89) with X11 support. In a temporary checkout it updates `time` from 0.3.34 to 0.3.36 for Rust 1.80+ compatibility, then builds with the updated lockfile. The binary goes in `~/.local/lib/i3-next/bin`. After a successful build, pacman removes only newly requested build tools that other packages do not need. Runtime libraries, existing tools and Cargo caches stay in place. If compilation fails, setup stops and leaves the tools available for a retry.
 
 Press **Mod+N** to capture a task or sticky note, control the timer or open the data folder from any workspace. Switch to an empty workspace to see the desktop. Click a task checkbox to complete it, or click its text to edit, reorder or delete it. Click a sticky note to edit it, change its color or delete it. The month heading returns the calendar to today.
 
@@ -100,6 +100,10 @@ Tasks live in `~/Documents/Productivity/Tasks.md` as Markdown checkboxes. Each s
 Focus sessions last 25 minutes, followed by a 5-minute break or a 15-minute break after every fourth completed session that day. Start each phase manually. The timer uses elapsed wall time including suspend. Reset restarts the current phase paused. Skip advances without credit. Session history and note colors live under `~/.local/state/i3-next/productivity`.
 
 Run `scripts/desk stop` to hide the widgets until the next login, or `scripts/desk start` to restore them. A running timer retains its deadline while stopped and delivers any overdue notification on restart. Use `scripts/desk refresh` after changing the widget layout. Palette changes refresh the widgets automatically.
+
+## Automatic tiling
+
+i3 starts [autotiling](https://github.com/nwg-piotr/autotiling) on login and restart. Wide windows split left and right, tall windows split top and bottom. On a widescreen display (16×9), open two terminals and leave the second focused. A third terminal opens below the second while the first keeps the left half. Ultrawide screens and resized windows can give different results. Use **Mod+H** or **Mod+V** to set the next split manually.
 
 ## Application shortcuts
 
@@ -115,7 +119,7 @@ XTerm uses Ctrl+Shift+C/V for the clipboard, Shift+Insert for primary selection 
 | [Tokyo Night](screenshots/tokyonight.png) | [Everforest](screenshots/everforest.png) | [Solarized Light](screenshots/solarized.png) |
 | ![Tokyo Night](screenshots/tokyonight.png) | ![Everforest](screenshots/everforest.png) | ![Solarized Light](screenshots/solarized.png) |
 
-Run `scripts/theme` from the checkout to select a palette, or specify a palette and size directly.
+Press **Mod+Shift+T** or run `scripts/theme` from the checkout to select a palette, or specify a palette and size directly.
 
 ```sh
 scripts/theme nord large
@@ -159,7 +163,7 @@ make smoke
 make compatibility
 ```
 
-The first command checks scripts, native config parsing, all palette/size combinations, text contrast, shortcuts, simulated RandR output, mocked installer transactions and package availability in local sync databases. The smoke test additionally needs xorg-server-xvfb and xdotool. It opens an isolated X11 session and checks local launches, navigation, moving windows, resize mode, theme changes and i3 restart. It skips real session startup, locking and hardware control.
+The first command checks scripts, native config parsing, all palette/size combinations, text contrast, shortcuts, simulated RandR output, mocked installer transactions and package availability in local sync databases. The smoke test additionally needs xorg-server-xvfb and xdotool. It opens an isolated X11 session and checks local launches, three-window autotiling, navigation, moving windows, resize mode, theme changes and i3 restart. It skips real session startup, locking and hardware control.
 
 `make compatibility` includes the smoke test and needs a C compiler, pkgconf, glib2, libx11 and sdl3. It checks the pixels of three StatusNotifier icons in i3bar after a client relaunch, every palette change and three i3 restarts. It also checks software-rendered SDL windows in tiled, floating, fullscreen and borderless states. It verifies focus after workspace switches and compares changing pixels captured from the window and the desktop. It never starts Steam or Proton.
 

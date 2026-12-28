@@ -64,7 +64,7 @@ in_mode() {
 xdotool mousemove 5 5
 xdotool key super+5
 retry on_workspace 5
-i3-msg -q "exec --no-startup-id thunar"
+xdotool key super+e
 retry xdotool search --onlyvisible --class '^Thunar$'
 retry on_workspace 5
 files=$(xdotool getactivewindow)
@@ -72,6 +72,27 @@ xdotool key super+Return
 retry xdotool search --onlyvisible --class '^XTerm$'
 retry on_workspace 5
 terminal=$(xdotool getactivewindow)
+# Wait for autotiling to prepare the right half before opening a third window.
+right_split() {
+    python3 - "$terminal" "$1" <<'PYTHON'
+import sys
+import i3ipc
+
+tree = i3ipc.Connection().get_tree()
+pane = tree.find_by_window(int(sys.argv[1])).parent
+assert pane.layout == "splitv" and len(pane.nodes) == int(sys.argv[2])
+assert pane.rect.x == 960 and pane.rect.width == 960
+if len(pane.nodes) == 2:
+    top, bottom = pane.nodes
+    assert top.rect.y + top.rect.height == bottom.rect.y
+    assert abs(top.rect.height - bottom.rect.height) <= 1
+PYTHON
+}
+retry right_split 1
+xdotool key super+Return
+retry right_split 2
+xdotool key super+shift+q
+retry active_window "$terminal"
 xdotool key super+a
 retry active_window "$files"
 xdotool key super+d

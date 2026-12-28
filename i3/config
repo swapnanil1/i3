@@ -16,11 +16,17 @@ for_window [class="(?i)^zenity$" title="^(Calendar|Window details)$"] floating e
 exec --no-startup-id ~/.config/i3-next/scripts/session-start
 # Restore the swap on login and restart without rerunning session setup.
 exec_always --no-startup-id $swap
+# Reconnect to i3 IPC after an in-place restart.
+exec_always --no-startup-id autotiling
 
 # Launch programs on the current workspace.
 bindsym $mod+Return exec --no-startup-id xterm
 bindsym $mod+space exec --no-startup-id $menu -show drun
 bindsym $mod+Tab exec --no-startup-id $menu -show window
+# The left Win key sends Mod1 after the Alt/Win swap.
+bindsym $mod+e exec --no-startup-id thunar
+bindsym Mod1+e exec --no-startup-id thunar
+bindsym $mod+Shift+t exec --no-startup-id $tools/theme
 bindsym $mod+Shift+q kill
 
 # Focus and move. WASD supplements the stock home row and arrow keys.
@@ -56,7 +62,7 @@ bindsym $mod+v split v
 bindsym $mod+f fullscreen toggle
 bindsym $mod+t layout stacking
 bindsym $mod+x layout tabbed
-bindsym $mod+e layout toggle split
+bindsym $mod+z layout toggle split
 bindsym $mod+Shift+space floating toggle
 bindsym $mod+Ctrl+space focus mode_toggle
 bindsym $mod+p focus parent

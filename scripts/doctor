@@ -12,6 +12,7 @@ check() {
 for pkg; do
     if ! pacman -Qq "$pkg" >/dev/null 2>&1; then echo "Missing package: $pkg"; failed=1; fi
 done
+check 'Eww executable' scripts/desk --check
 check 'i3 configuration' i3 -C -c "$HOME/.config/i3/config"
 check 'generated theme' test -s "$HOME/.local/state/i3-next/current/appearance.conf"
 check 'Rofi theme' rofi -rasi-validate "$HOME/.local/state/i3-next/current/rofi.rasi"

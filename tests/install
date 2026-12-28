@@ -44,9 +44,33 @@ case ${0##*/} in
         pacman|systemctl) : ;;
         *) exit 1 ;;
     esac; exec "$@" ;;
+    git)
+        if [[ $1 == clone ]]; then
+            [[ $* == "clone --depth 1 --branch v0.6.0 https://github.com/elkowar/eww "* ]]
+            echo "${!#}" > "$HOME/checkout"
+        else
+            [[ $* == "-C $(<"$HOME/checkout") checkout --detach d87c2fdbfdc012e76d229e4e9ea3325bc0f23e89" ]]
+            touch "$2/Cargo.toml"
+        fi ;;
+    cargo)
+        if [[ $1 == --version ]]; then [[ -f $HOME/build-tools ]]; exit; fi
+        src=$(<"$HOME/checkout")
+        [[ -f $HOME/build-tools && $2 == --manifest-path && $3 == "$src/Cargo.toml" && -f $3 ]]
+        if [[ $1 == update ]]; then
+            [[ $* == *"-p time@0.3.34 --precise 0.3.36" ]]
+            touch "$src/updated"
+            exit
+        fi
+        [[ $1 == build && -f $src/updated && $4 == --target-dir && $5 == "$src/target" ]]
+        [[ $* == *"--release --locked -p eww --no-default-features --features x11" ]]
+        mkdir -p "$src/target/release"
+        ln -s /usr/bin/true "$src/target/release/eww" ;;
     passwd) [[ $* == -S ]]; echo "$(id -un) ${PASSWORD_STATUS:-P} 01/01/2026 0 99999 7 -1" ;;
     pacman)
         if [[ $1 == -Si && $2 == brave-bin ]]; then exit 0; fi
+        if [[ $1 == -Qq && ( $2 == rust || $2 == pkgconf ) ]]; then exit 1; fi
+        if [[ $1 == -S ]]; then echo "$*" > "$HOME/build-tools"; exit; fi
+        if [[ $1 == -Ru ]]; then echo "$*" > "$HOME/cleanup"; exit; fi
         if [[ $2 == networkmanager ]]; then [[ -f $HOME/nm ]]; exit; fi
         if [[ $1 == -Q ]]; then exit 0; fi
         if [[ $1 == -Qq ]]; then [[ $2 != ly || -f $HOME/installed ]]; exit; fi
@@ -68,7 +92,7 @@ case ${0##*/} in
 esac
 MOCK
 chmod +x "$root/bin/mock"
-for tool in sudo passwd pacman systemctl fc-match lspci journalctl xdg-user-dirs-update seahorse; do
+for tool in git cargo sudo passwd pacman systemctl fc-match lspci journalctl xdg-user-dirs-update seahorse; do
     ln -s mock "$root/bin/$tool"
 done
 cat > "$root/etc/X11/xorg.conf.d/20-amdgpu.conf" <<'OLD'
@@ -92,11 +116,25 @@ for dm in sddm.service plasmalogin.service; do
     unlink "$root/etc/systemd/system/display-manager.service"
 done
 echo 'Existing login manager protection passed'
+# Force a fresh install even on hosts with Eww on PATH.
+sed -i 's/bin=$(command -v eww || :)/bin=/' scripts/desk
 bash install.sh --dry-run > "$root/preview"
+grep -qw autotiling "$root/preview"
+grep -qw cargo "$root/preview"
+grep -qw rust "$root/preview"
+[[ ! -e $HOME/build-tools && ! -e $HOME/cleanup && ! -e $HOME/checkout ]]
 policy=$root/etc/pam.d/i3lock
 [[ ! -e $policy ]]
 [[ ! -e $HOME/installed && ! -e $HOME/.local && ! -L $HOME/.config/i3 ]]
 bash install.sh --yes > "$root/result"
+grep -qw autotiling "$HOME/installed"
+grep -Fxq -- '-S --needed --asdeps --noconfirm pkgconf rust' "$HOME/build-tools"
+grep -Fxq -- '-Ru --noconfirm pkgconf rust' "$HOME/cleanup"
+[[ ! -e $(<"$HOME/checkout") ]]
+scripts/desk --check
+bash install.sh --dry-run > "$root/existing"
+if grep -qw cargo "$root/existing"; then exit 1; fi
+echo 'X11 Eww build, selective tool cleanup, reuse and autotiling passed'
 hook=$root/etc/X11/xinit/xinitrc.d/90-i3-next.sh
 [[ -x $hook ]]
 cmp xorg/90-i3-next.sh "$hook"
