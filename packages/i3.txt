@@ -1,0 +1,49 @@
+# Additions for an existing Arch KDE Plasma desktop (official repos only).
+# Reuses Plasma's PipeWire, KWallet, polkit-kde-agent, portals, login manager,
+# and KDE apps. No GNOME/XFCE/Cinnamon desktop apps or extra keyring daemons.
+
+# X11 server & session utilities
+xorg-server
+xorg-xauth
+xorg-xhost
+xorg-xrandr
+xorg-xset
+xorg-xsetroot
+xorg-xprop
+xorg-xinput
+xorg-setxkbmap
+xorg-xrdb
+
+# i3 core & minimal companion UI
+i3-wm
+autotiling
+i3status
+snixembed
+i3lock
+xss-lock
+xterm
+rofi
+dunst
+libnotify
+htop
+python
+python-gobject
+python-xlib
+zenity
+playerctl
+xclip
+gettext
+ttf-jetbrains-mono-nerd
+inter-font
+
+# KDE apps & Plasma integration (mostly already present via plasma-meta / kde-applications)
+dolphin
+kate
+ark
+gwenview
+okular
+spectacle
+polkit-kde-agent
+kde-cli-tools
+plasma-nm
+plasma-pa

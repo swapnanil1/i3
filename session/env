@@ -1,0 +1,27 @@
+# Sourced only by session/i3-desktop. Never place in /etc/environment.
+unset WAYLAND_DISPLAY SWAYSOCK
+
+export XDG_CURRENT_DESKTOP=i3
+export XDG_SESSION_DESKTOP=i3
+export DESKTOP_SESSION=i3
+export XDG_SESSION_TYPE=x11
+
+# Reuse Plasma integration and app appearance inside i3 without running plasmashell.
+export QT_QPA_PLATFORMTHEME=kde
+export QT_QPA_PLATFORM=xcb
+export XDG_MENU_PREFIX=plasma-
+
+# Force X11 toolkits only for this i3 session; i3-desktop unsets them on exit.
+export GDK_BACKEND=x11
+export SDL_VIDEODRIVER=x11
+export SDL_VIDEO_DRIVER=x11
+export ELECTRON_OZONE_PLATFORM_HINT=x11
+export MOZ_ENABLE_WAYLAND=0
+
+# Read Plasma's saved cursor without modifying shared KDE settings.
+XCURSOR_THEME=$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme --default breeze_cursors 2>/dev/null) || XCURSOR_THEME=breeze_cursors
+XCURSOR_SIZE=$(kreadconfig6 --file kcminputrc --group Mouse --key cursorSize --default 24 2>/dev/null) || XCURSOR_SIZE=24
+# Accept only safe theme directory names and reasonable positive sizes.
+[[ $XCURSOR_THEME =~ ^[[:alnum:]_.+\ -]+$ ]] || XCURSOR_THEME=breeze_cursors
+[[ $XCURSOR_SIZE =~ ^[1-9][0-9]{0,2}$ ]] || XCURSOR_SIZE=24
+export XCURSOR_THEME XCURSOR_SIZE

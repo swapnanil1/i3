@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Read-only health check for the KDE Plasma + i3 companion installation.
+set -u
+failed=0
+setup=false
+if [[ ${1:-} == --setup ]]; then setup=true; shift; fi
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/i3-companion
+repo=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
+
+check() {
+    local label=$1; shift
+    if "$@" >/dev/null 2>&1; then
+        echo "ok     $label"
+    else
+        echo "FAIL   $label"
+        failed=1
+    fi
+}
+
+for pkg; do
+    if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
+        echo "FAIL   Missing package: $pkg"
+        failed=1
+    fi
+done
+
+check 'Plasma workspace installed' pacman -Q plasma-workspace
+if pacman -Q plasma-login-manager >/dev/null 2>&1; then
+    echo 'ok     plasma-login-manager installed'
+else
+    echo 'WARN   plasma-login-manager not detected; confirm your display manager supports /usr/share/xsessions.'
+fi
+if pacman -Q gnome-keyring >/dev/null 2>&1; then
+    echo 'WARN   gnome-keyring is installed alongside Plasma; ensure only one Secret Service provider owns org.freedesktop.secrets.'
+fi
+
+check 'i3-desktop wrapper' test -x /usr/local/bin/i3-desktop
+check 'i3-desktop session entry' test -f /usr/share/xsessions/i3-desktop.desktop
+check 'i3 config symlink' test -e "$config/i3/config"
+check 'i3-companion link' test -e "$config/i3-companion/session/env"
+check 'scoped i3-portals.conf' test -e "$config/xdg-desktop-portal/i3-portals.conf"
+if [[ -f $config/xdg-desktop-portal/portals.conf ]]; then
+    echo 'WARN   Generic ~/.config/xdg-desktop-portal/portals.conf exists; it can override Plasma portals.'
+fi
+check 'Eww executable' "$repo/scripts/desk" --check
+check 'i3 configuration syntax' i3 -C -c "$config/i3/config"
+check 'generated theme' test -s "$state/current/appearance.conf"
+check 'Rofi theme syntax' rofi -rasi-validate "$state/current/rofi.rasi"
+check 'polkit-kde-agent helper' test -x /usr/lib/polkit-kde-authentication-agent-1
+"$repo/scripts/lock-policy" --check || failed=1
+
+if [[ -f $repo/xorg/40-libinput.conf ]]; then
+    check 'flat mouse accel snippet' cmp -s "$repo/xorg/40-libinput.conf" /etc/X11/xorg.conf.d/40-libinput.conf
+fi
+if [[ " $* " == *" xf86-video-amdgpu "* ]]; then
+    check 'AMD TearFree snippet' cmp -s "$repo/xorg/20-amdgpu.conf" /etc/X11/xorg.conf.d/20-amdgpu.conf
+fi
+
+for font in 'JetBrainsMono Nerd Font' Inter; do
+    fc-match -f '%{family}\n' "$font" 2>/dev/null | grep -Fi "$font" >/dev/null || {
+        echo "FAIL   Missing font: $font"
+        failed=1
+    }
+done
+
+if ! $setup && [[ -n ${DISPLAY:-} && ${XDG_CURRENT_DESKTOP:-} == i3 ]]; then
+    manager=$(systemctl --user show-environment 2>/dev/null) || manager=
+    for pair in XDG_CURRENT_DESKTOP=i3 XDG_SESSION_DESKTOP=i3 DESKTOP_SESSION=i3 \
+                XDG_SESSION_TYPE=x11 QT_QPA_PLATFORMTHEME=kde XDG_MENU_PREFIX=plasma- \
+                "DISPLAY=$DISPLAY"; do
+        key=${pair%%=*}
+        check "session $pair" test "${!key-}" = "${pair#*=}"
+        check "user env $pair" grep -Fxq "$pair" <<< "$manager"
+    done
+    if [[ -n ${WAYLAND_DISPLAY:-} ]] || grep -Eq '^WAYLAND_DISPLAY=.' <<< "$manager"; then
+        echo 'WARN   WAYLAND_DISPLAY is still set inside i3.'
+    fi
+    unset manager
+    for process in i3 i3bar i3status dunst xss-lock polkit-kde-authentication-agent-1; do
+        check "running $process" pgrep -xu "$UID" "$process"
+    done
+    check 'StatusNotifier tray host' "$repo/scripts/tray" --check
+    check 'audio server' wpctl status
+else
+    echo 'info   Run ./install.sh --doctor inside the i3 session for live checks.'
+fi
+
+echo 'info   Compare Secret Service providers across both desktops with: scripts/wallet-check'
+exit "$failed"

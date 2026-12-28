@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Optional provider identity check. Never activates a provider or inspects wallets.
+# Run in BOTH Plasma and i3 and compare the provider process name.
+set -euo pipefail
+echo "Desktop: ${XDG_CURRENT_DESKTOP:-unknown}"
+if ! command -v busctl >/dev/null; then
+    echo 'Cannot inspect Secret Service: busctl is unavailable.' >&2
+    exit 1
+fi
+if ! owner=$(busctl --user --auto-start=no --timeout=5 call org.freedesktop.DBus \
+    /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.freedesktop.secrets 2>/dev/null); then
+    echo 'No running Secret Service provider. This does not mean credentials were deleted.'
+    echo 'Check your existing KWallet/PAM setup; do not delete wallets or change app backends blindly.'
+    exit 1
+fi
+echo "Secret Service owner: $owner"
+provider_pid=$(busctl --user --auto-start=no --timeout=5 call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetConnectionUnixProcessID s org.freedesktop.secrets)
+provider_pid=${provider_pid#u }
+if [[ $provider_pid =~ ^[0-9]+$ ]]; then
+    provider=$(ps -p "$provider_pid" -o comm= 2>/dev/null) || provider=unknown
+    echo "Provider process: $provider"
+fi
+echo 'A reachable provider does not prove an app uses its original encryption key.'
+echo 'Compare browser/IDE password-store settings and existing logins in both desktops.'

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Started once per i3 login by config/i3/config.
+set -u
+
+tools=$HOME/.config/i3-companion/scripts
+live=$HOME/.local/state/i3-companion/current
+runtime=${XDG_RUNTIME_DIR:?}
+pid_file=$runtime/i3-session.pids
+
+record_pid() {
+    printf '%s\n' "$1" >>"$pid_file"
+}
+
+"$tools/theme" --ensure || echo 'Could not generate theme files.' >&2
+"$tools/display" || true
+
+if [[ -r $live/Xresources ]]; then
+    xrdb -nocpp -merge "$live/Xresources"
+fi
+if [[ -r $runtime/i3-cursor.Xresources ]]; then
+    xrdb -nocpp -merge "$runtime/i3-cursor.Xresources"
+fi
+if [[ -r $live/root ]]; then
+    xsetroot -solid "$(<"$live/root")"
+fi
+
+# Reuse Plasma's KWallet PAM handoff when provided by the login manager.
+if [[ -n ${PAM_KWALLET5_LOGIN:-} && -x /usr/lib/pam_kwallet_init ]]; then
+    /usr/lib/pam_kwallet_init || echo 'KWallet PAM initialization failed; check wallet access before opening apps.' >&2
+fi
+
+"$tools/desk" start &
+
+dunst -config "$live/dunstrc" &
+record_pid "$!"
+
+if systemctl --user is-active --quiet plasma-polkit-agent.service 2>/dev/null; then
+    :
+elif [[ -x /usr/lib/polkit-kde-authentication-agent-1 ]]; then
+    /usr/lib/polkit-kde-authentication-agent-1 &
+    record_pid "$!"
+else
+    notify-send -u critical 'Polkit agent missing' 'Install polkit-kde-agent.' 2>/dev/null || true
+fi
+
+# Register the StatusNotifier watcher for KDE/Qt tray icons.
+if ! "$tools/tray"; then
+    notify-send -u critical 'Tray bridge unavailable' 'Run ./install.sh --doctor from the i3 checkout.' 2>/dev/null || true
+fi
+
+xset s 600 0
+xset +dpms && xset dpms 0 0 900
+xss-lock -- "$tools/power" locker &
+locker=$!
+record_pid "$locker"
+
+# A dead locker must never silently leave the machine unlocked.
+wait "$locker"
+if [[ ! -e $runtime/i3-exiting ]] && pgrep -xu "$UID" i3 >/dev/null 2>&1; then
+    notify-send -u critical 'Idle locking stopped' 'Use Mod+Shift+X to lock manually.' 2>/dev/null || true
+fi

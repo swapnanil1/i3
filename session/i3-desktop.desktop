@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=i3 (KDE companion)
+Comment=Lightweight X11 tiling session alongside KDE Plasma
+Exec=/usr/local/bin/i3-desktop
+TryExec=/usr/local/bin/i3-desktop
+Type=Application
+DesktopNames=i3

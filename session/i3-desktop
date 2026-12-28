@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Display-manager/TTY entry for the optional i3 X11 session alongside KDE Plasma.
+# Attaches X11/KDE session environment on login and detaches it on exit.
+set -euo pipefail
+
+if [[ -n ${WAYLAND_DISPLAY:-} ]] || pgrep -u "$(id -u)" -x 'i3|plasmashell|kwin_wayland|kwin_x11' >/dev/null; then
+    echo 'Log out of the existing desktop before starting i3.' >&2
+    exit 1
+fi
+
+runtime="${XDG_RUNTIME_DIR:?A normal user login with XDG_RUNTIME_DIR is required}"
+exec 9>"$runtime/i3-session.lock"
+flock -n 9 || { echo 'Another i3 session is starting or running.' >&2; exit 1; }
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+companion="$config/i3-companion"
+# shellcheck source=/dev/null
+source "$companion/session/env"
+
+cursor_file="$runtime/i3-cursor.Xresources"
+cursor_tmp=''
+pid_file="$runtime/i3-session.pids"
+exiting_file="$runtime/i3-exiting"
+
+ENV_KEYS=(
+    DISPLAY XAUTHORITY
+    XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION XDG_SESSION_TYPE
+    QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM XDG_MENU_PREFIX
+    GDK_BACKEND SDL_VIDEODRIVER SDL_VIDEO_DRIVER
+    ELECTRON_OZONE_PLATFORM_HINT MOZ_ENABLE_WAYLAND
+    XCURSOR_THEME XCURSOR_SIZE
+)
+CLEAR_ONLY=(WAYLAND_DISPLAY SWAYSOCK)
+
+attach_env() {
+    local -a publish=() unset_list=("${CLEAR_ONLY[@]}")
+    local -a dbus_args=()
+    local key
+    for key in "${ENV_KEYS[@]}"; do
+        if [[ -n ${!key-} ]]; then
+            publish+=("$key")
+            dbus_args+=("$key=${!key}")
+        else
+            unset_list+=("$key")
+            dbus_args+=("$key=")
+        fi
+    done
+    for key in "${CLEAR_ONLY[@]}"; do
+        dbus_args+=("$key=")
+    done
+    dbus-update-activation-environment --systemd "${dbus_args[@]}" 2>/dev/null || true
+    if (( ${#unset_list[@]} )); then
+        systemctl --user unset-environment "${unset_list[@]}" 2>/dev/null || true
+    fi
+}
+
+detach_env() {
+    local -a dbus_args=() all_keys=("${ENV_KEYS[@]}" "${CLEAR_ONLY[@]}")
+    local key
+    for key in "${all_keys[@]}"; do
+        dbus_args+=("$key=")
+    done
+    dbus-update-activation-environment --systemd "${dbus_args[@]}" 2>/dev/null || true
+    systemctl --user unset-environment "${all_keys[@]}" 2>/dev/null || true
+}
+
+stop_daemons() {
+    "$companion/scripts/desk" stop >/dev/null 2>&1 || true
+    if [[ -r $pid_file ]]; then
+        local pid
+        while read -r pid; do
+            [[ $pid =~ ^[0-9]+$ ]] || continue
+            kill -TERM "$pid" 2>/dev/null || true
+        done <"$pid_file"
+    fi
+}
+
+stop_session_services() {
+    # Portals and the polkit unit cache the previous display/socket.
+    systemctl --user stop plasma-polkit-agent.service xdg-desktop-portal-gtk.service \
+        plasma-xdg-desktop-portal-kde.service xdg-desktop-portal.service 2>/dev/null || true
+}
+
+cleanup() {
+    : >"$exiting_file"
+    stop_daemons
+    stop_session_services
+    detach_env
+    rm -f -- "$cursor_file" "$pid_file" "$exiting_file"
+    [[ -z $cursor_tmp ]] || rm -f -- "$cursor_tmp"
+}
+trap cleanup EXIT
+
+cursor_tmp=$(mktemp "${cursor_file}.XXXXXX")
+{
+    printf 'Xcursor.theme: %s\n' "$XCURSOR_THEME"
+    printf 'Xcursor.size: %s\n' "$XCURSOR_SIZE"
+} >"$cursor_tmp"
+mv -f -- "$cursor_tmp" "$cursor_file"
+cursor_tmp=''
+
+rm -f -- "$pid_file" "$exiting_file"
+attach_env
+stop_session_services
+
+child=''
+trap '[[ -z $child ]] || kill -TERM "$child" 2>/dev/null || true' TERM INT HUP
+i3 "$@" 9>&- &
+child=$!
+status=0
+wait "$child" || status=$?
+if kill -0 "$child" 2>/dev/null; then wait "$child" || true; fi
+exit "$status"
