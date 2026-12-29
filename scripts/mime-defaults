@@ -15,11 +15,8 @@ done
 seed=$(dirname "$(realpath "$0")")/../seeds/i3-mimeapps.list
 tmp=$(mktemp "$config/.i3-mimeapps.XXXXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
-browser=brave-browser.desktop
-if ! command -v brave >/dev/null; then browser=firefox.desktop; fi
-awk -v browser="$browser" -F '[[:space:]]*=' '
+awk -F '[[:space:]]*=' '
     FILENAME == ARGV[ARGC-1] { if (!($1 in skip)) {
-        sub(/=brave-browser[.]desktop;$/, "=" browser ";")
         print
     }
     next }

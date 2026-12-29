@@ -44,7 +44,7 @@ The arrow keys and i3’s **J / K / L / semicolon** also work for focus, movemen
 - Left Alt and left Win swap roles so Mod sits under your thumb on a 60% keyboard. If the swap resets, press **Win + Shift + C** to restore it.
 - You choose the workspace. New windows normally open where you are, and focus follows the pointer. No apps have assigned workspaces.
 - XTerm uses Ctrl + Shift + C / V for copy and paste. Thunar’s **Open Terminal Here** opens XTerm in the selected folder on fresh setups.
-- Brave is preferred when available, with Firefox as fallback. Mousepad, Zathura and mpv handle text, PDFs and media. Existing personal defaults take priority.
+- Firefox is the default browser. Mousepad, Zathura and mpv handle text, PDFs and media. Existing personal defaults take priority.
 - The screen locks after 10 idle minutes and on suspend. The desktop runs on Xorg without a compositor.
 
 ## Install on Arch Linux

@@ -6,12 +6,11 @@ export HOME=$root XDG_RUNTIME_DIR=$root XDG_DATA_HOME=$root/data PATH=$root:$PAT
 mkdir -p "$HOME/.config" "$XDG_DATA_HOME/applications"
 printf '[Default Applications]\ntext/html=personal.desktop;\n' > "$HOME/.config/mimeapps.list"
 printf '[Removed Associations]\nvideo/mp4=mpv.desktop;\n' > "$XDG_DATA_HOME/applications/mimeapps.list"
-ln -s /usr/bin/true "$root/brave"
 scripts/mime-defaults
 file=$HOME/.config/i3-mimeapps.list
 if grep -Eq '^(text/html|video/mp4)=' "$file"; then exit 1; fi
 grep -qx 'inode/directory=thunar.desktop;' "$file"
-grep -qx 'x-scheme-handler/https=brave-browser.desktop;' "$file"
+grep -qx 'x-scheme-handler/https=firefox.desktop;' "$file"
 grep -qx 'text/html=personal.desktop;' "$HOME/.config/mimeapps.list"
 echo custom > "$file"
 scripts/mime-defaults
